@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Desktop Clock J logo">
+  <defs>
+    <linearGradient id="bg" x1="72" y1="56" x2="440" y2="456" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7C68DC"/>
+      <stop offset="1" stop-color="#526FDF"/>
+    </linearGradient>
+  </defs>
+  <rect x="32" y="32" width="448" height="448" rx="128" fill="url(#bg)"/>
+  <path d="M192 126h156v214c0 84-52 126-132 126-56 0-96-22-122-63l65-47c14 23 31 35 56 35 34 0 53-18 53-57V199h-76v-73Z" transform="translate(91 35) scale(.75)" fill="#FFFFFF"/>
+</svg>

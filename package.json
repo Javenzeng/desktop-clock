@@ -1,0 +1,78 @@
+{
+  "name": "times",
+  "private": true,
+  "version": "1.2.2",
+  "type": "module",
+  "main": "electron/main.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run check && vite build",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "check": "npm run verify:encoding && npm run verify:source && npm run lint && npm run typecheck",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "electron:dev": "concurrently -k \"vite\" \"wait-on tcp:5173 && cross-env VITE_DEV_SERVER_URL=http://localhost:5173 electron .\"",
+    "electron:build": "npm run clean && npm test && npm run build && npm run generate:icons && npm run verify:assets && electron-builder --win portable",
+    "electron:build:installer": "npm run clean && npm test && npm run build && npm run generate:icons && npm run verify:assets && electron-builder --win nsis --config.directories.output=dist-electron-installer --config.win.artifactName=DesktopClock-Setup-${version}.${ext}",
+    "clean": "node scripts/clean.mjs",
+    "verify:assets": "node scripts/verify-build-assets.mjs",
+    "verify:encoding": "node scripts/verify-text-encoding.mjs",
+    "verify:source": "node scripts/verify-source-integrity.mjs",
+    "generate:icons": "electron scripts/generate-icons.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "^1.26.0",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.2",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.3",
+    "concurrently": "^10.0.3",
+    "cross-env": "^10.1.0",
+    "electron": "^43.2.0",
+    "electron-builder": "^26.15.3",
+    "oxlint": "^1.71.0",
+    "typescript": "~6.0.2",
+    "vite": "^8.1.1",
+    "vitest": "^4.1.10",
+    "wait-on": "^9.1.0"
+  },
+  "author": "J",
+  "description": "Elegant desktop clock with world clocks, alarms, timers, liquid ambient visuals, system tray controls, and a two-stage dock dial.",
+  "build": {
+    "appId": "com.j.desktopclock",
+    "productName": "Desktop Clock",
+    "asar": true,
+    "directories": {
+      "output": "dist-electron",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "!electron/**/*.test.js"
+    ],
+    "extraResources": [
+      {
+        "from": "build/icon.png",
+        "to": "icon.png"
+      },
+      {
+        "from": "build/icon.ico",
+        "to": "icon.ico"
+      }
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "icon.ico",
+      "executableName": "DesktopClock",
+      "artifactName": "DesktopClock-${version}.${ext}",
+      "signAndEditExecutable": true,
+      "signExecutable": false
+    }
+  }
+}
