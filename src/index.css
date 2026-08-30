@@ -1804,8 +1804,8 @@ html[data-window='dock'] #root {
   display: flex;
   align-items: center;
   padding-left: 5px;
-  -webkit-app-region: drag;
   cursor: grab;
+  touch-action: none;
 }
 
 .compact-drag-handle:active {

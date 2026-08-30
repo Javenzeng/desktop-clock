@@ -11,20 +11,28 @@ Renderer → preload allowlist → `electron/main.js` → services/store.
 The Dock has two surfaces with different interaction requirements:
 
 - **Dial** — retains renderer click-vs-drag arbitration because the same surface must distinguish click-to-expand from drag-to-move.
-- **Expanded Panel** — the current 1.2.2 candidate uses an Electron native frameless drag region on the top grip, with toolbar controls marked `no-drag`. The main process observes Dock movement and attempts to snap/persist placement.
+- **Expanded Panel** — now uses the same controlled renderer pointer-drag path only on the top grip. The failed native `-webkit-app-region: drag` attempt has been removed from the Panel handle.
 
-### Known blocker
+The main process owns the movement invariant:
 
-The native Panel drag approach is **not an accepted architecture outcome**. Human testing of the packaged 1.2.2 candidate on Windows shows that dragging the Panel can progressively enlarge the window, stop near a large/maximal size, and resume enlargement when dragging continues.
+1. `dock-drag-start` snapshots the cursor and the Dock's starting bounds.
+2. Each drag frame computes only the new `x`/`y` and calls `setBounds(...)` with the **original width and height explicitly preserved**. It does not use repeated `setPosition(...)` calls.
+3. On persistence, the Dock width/height are normalized again from `getDockSize(workArea, dockVisualMode)` before snap and placement ratios are stored.
+4. On Windows, the frameless Dock disables `thickFrame` and rejects manual resize attempts because Dock size changes are application-controlled only.
 
-Therefore:
+This design intentionally makes size stability independent from movement and prevents an accidental movement-time size drift from becoming persisted state.
 
-- do not treat the current Panel drag mechanism as resolved;
-- do not infer runtime correctness from the existing structural drag test;
-- diagnosis must consider BrowserWindow configuration, manual-move events, bounds animation, snap/persistence and any feedback between movement and size state;
-- preserve Dial behavior unless a separate Human-approved redesign is required.
+### Human acceptance status
 
-The public issue remains open until a newly packaged Windows artifact passes Human runtime testing.
+The previous packaged 1.2.2 artifact still failed Human runtime testing: the expanded Panel progressively enlarged while dragging. The source changes above are a **new fix candidate**, not an accepted fix.
+
+The public Issue #1 remains open until a newly packaged Windows artifact proves all of the following:
+
+- Panel dragging moves without any growth/shrink drift;
+- Panel remains at its intended logical size after release;
+- snap and placement persistence still work;
+- toolbar controls remain clickable;
+- Dial click-to-expand and Dial drag-to-move remain intact.
 
 ## Alarm calculation
 

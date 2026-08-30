@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { PointerEventHandler } from 'react';
 import {
   AlarmClock,
   ChevronRight,
@@ -18,6 +19,10 @@ interface CompactDockViewProps {
   onPinnedChange: (pinned: boolean) => void;
   onOpenTab: (tab: AppTab) => void;
   onOpenSettings: () => void;
+  onDragPointerDown: PointerEventHandler<HTMLDivElement>;
+  onDragPointerMove: PointerEventHandler<HTMLDivElement>;
+  onDragPointerUp: PointerEventHandler<HTMLDivElement>;
+  onDragPointerCancel: PointerEventHandler<HTMLDivElement>;
 }
 
 const DEFAULT_COUNTDOWN: CountdownData = {
@@ -36,7 +41,7 @@ function formatDuration(milliseconds: number) {
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
-export default function CompactDockView({ pinned, onPinnedChange, onOpenTab, onOpenSettings }: CompactDockViewProps) {
+export default function CompactDockView({ pinned, onPinnedChange, onOpenTab, onOpenSettings, onDragPointerDown, onDragPointerMove, onDragPointerUp, onDragPointerCancel }: CompactDockViewProps) {
   const { t, locale } = useI18n();
   const [currentTime, setCurrentTime] = useState(new Date());
   const [clocks, setClocks] = useState<WorldClockData[]>([]);
@@ -110,7 +115,14 @@ export default function CompactDockView({ pinned, onPinnedChange, onOpenTab, onO
   return (
     <div className="compact-dock-view">
       <div className="compact-toolbar">
-        <div className="compact-drag-handle drag" title={t('compact.dragToMove')}>
+        <div
+          className="compact-drag-handle"
+          title={t('compact.dragToMove')}
+          onPointerDown={onDragPointerDown}
+          onPointerMove={onDragPointerMove}
+          onPointerUp={onDragPointerUp}
+          onPointerCancel={onDragPointerCancel}
+        >
           <div className="compact-grip" aria-hidden="true" />
         </div>
         <div className="compact-toolbar-actions no-drag">

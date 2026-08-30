@@ -219,6 +219,10 @@ export default function DockWindow() {
         onPinnedChange={pinned => void handlePinnedChange(pinned)}
         onOpenTab={tab => void window.desktop.window.openFull(tab)}
         onOpenSettings={() => void window.desktop.window.openSettings()}
+        onDragPointerDown={beginPointerDrag}
+        onDragPointerMove={movePointerDrag}
+        onDragPointerUp={event => void finishPointerDrag(event)}
+        onDragPointerCancel={event => void cancelPointerDrag(event)}
       />
     </div>
   );

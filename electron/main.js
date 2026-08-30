@@ -10,6 +10,7 @@ import {
   FULL_MIN_WIDTH,
   createDockPlacement,
   getDockBounds,
+  getDockSize,
   interpolateBounds,
   keepBoundsVisible,
   snapDockBounds,
@@ -36,7 +37,6 @@ let dockPinned = false;
 let dockAnimationToken = 0;
 let pendingMainTab = 'world';
 let dockDragState = null;
-let dockManualMovePending = false;
 
 function isTrustedSender(event) {
   const rawUrl = event.senderFrame?.url || event.sender.getURL();
@@ -207,6 +207,7 @@ function createDockWindow() {
     backgroundColor: '#00000000',
     roundedCorners: false,
     resizable: false,
+    ...(process.platform === 'win32' ? { thickFrame: false } : {}),
     maximizable: false,
     minimizable: false,
     fullscreenable: false,
@@ -232,23 +233,13 @@ function createDockWindow() {
   } catch (error) {
     console.warn('Visible-on-all-workspaces is unavailable', error);
   }
-  win.on('will-move', () => {
-    if (win !== dockWindow) return;
-    dockManualMovePending = true;
-    dockAnimationToken += 1;
-  });
-  win.on('moved', () => {
-    if (!dockManualMovePending || win !== dockWindow || win.isDestroyed()) return;
-    dockManualMovePending = false;
-    persistDockPlacement(win.getBounds());
-  });
+  win.on('will-resize', event => event.preventDefault());
   win.on('close', event => {
     if (isQuitting) return;
     event.preventDefault();
     win.hide();
   });
   win.on('closed', () => {
-    dockManualMovePending = false;
     if (dockWindow === win) dockWindow = undefined;
   });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -338,7 +329,14 @@ function animateDock(mode) {
 function persistDockPlacement(bounds = dockWindow?.getBounds()) {
   if (!bounds || !dockWindow || dockWindow.isDestroyed()) return { ok: false, error: 'INVALID_DATA' };
   const display = screen.getDisplayMatching(bounds);
-  const snapped = snapDockBounds(bounds, display.workArea);
+  const expectedSize = getDockSize(display.workArea, dockVisualMode);
+  const normalized = {
+    x: bounds.x,
+    y: bounds.y,
+    width: expectedSize.width,
+    height: expectedSize.height,
+  };
+  const snapped = snapDockBounds(normalized, display.workArea);
   dockWindow.setBounds(snapped, false);
   const placement = createDockPlacement(snapped, display.workArea, display.id);
   const result = store.patch('settings', { dockPlacement: placement });
@@ -361,11 +359,13 @@ function moveDockDrag(event) {
   if (!isTrustedSender(event) || !dockDragState || !dockWindow || dockWindow.isDestroyed()) return;
   if (BrowserWindow.fromWebContents(event.sender) !== dockWindow) return;
   const cursor = screen.getCursorScreenPoint();
-  dockWindow.setPosition(
-    Math.round(dockDragState.startBounds.x + (cursor.x - dockDragState.startCursor.x)),
-    Math.round(dockDragState.startBounds.y + (cursor.y - dockDragState.startCursor.y)),
-    false,
-  );
+  // Preserve the starting size on every move so Windows/DPI movement rounding cannot accumulate into resize drift.
+  dockWindow.setBounds({
+    x: Math.round(dockDragState.startBounds.x + (cursor.x - dockDragState.startCursor.x)),
+    y: Math.round(dockDragState.startBounds.y + (cursor.y - dockDragState.startCursor.y)),
+    width: dockDragState.startBounds.width,
+    height: dockDragState.startBounds.height,
+  }, false);
 }
 
 function endDockDrag(event, persist = true) {

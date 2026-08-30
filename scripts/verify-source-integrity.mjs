@@ -23,7 +23,7 @@ const requiredFiles = [
   'electron/services/window-layout.js',
   'tests/store.test.js',
   'tests/scheduler-window-routing.test.ts',
-  'tests/dock-native-drag.test.ts',
+  'tests/dock-drag-stability.test.ts',
 ];
 
 const failures = [];
