@@ -1,20 +1,32 @@
 # Changelog
 
-## 1.2.2 — Development candidate (not yet accepted)
+## 1.2.2 — 2026-08-30
+
+First stable public OSS baseline.
+
+### Reliability and lifecycle hardening
 
 - Centralized notification-to-window routing in the Electron main process.
 - Removed BrowserWindow ownership from alarm/countdown schedulers.
 - Added explicit schema 4 migrations and future-schema read-only protection.
 - Removed unused `launchAtLogin` / `defaultAlarmSound` schema fields.
-- Removed non-atomic copy-over-live fallback after store rename failure.
+- Removed the non-atomic copy-over-live fallback after store rename failure.
 - Unified next-alarm calculation for scheduler and Dock UI.
 - Reduced unnecessary alarm rescheduling and Dock store reloads.
-- Removed stale single-window compact CSS and empty App.css dependency.
+- Removed stale single-window compact CSS and the empty App.css dependency.
 - Simplified source-integrity verification to durable file-level invariants.
 - Consolidated store regression tests and added lifecycle hardening tests.
-- The first Panel drag fix replaced renderer movement with a native Electron drag region, but Human Windows testing showed progressive window enlargement and rejected that approach.
-- Current fix candidate removes the Panel native drag region, routes Panel and Dial movement through the controlled drag IPC, preserves starting width/height on every movement `setBounds(...)`, normalizes canonical Dock size before persistence, disables the Windows Dock `thickFrame`, and rejects manual resize attempts.
 
-### Human acceptance remains open
+### Dock movement fix
 
-The previously packaged 1.2.2 artifact is rejected for the Dock drag blocker. The current source change is **pending a new package and Human runtime/UX retest**. There is no stable v1.2.2 release yet.
+- Rejected an earlier native drag-region attempt after Windows runtime testing reproduced progressive Panel enlargement.
+- Routed Panel and Dial movement through the controlled Dock drag IPC.
+- Reasserted drag-start width/height on every movement bounds update.
+- Normalized canonical Dock size before snap/persistence.
+- Disabled the Windows Dock `thickFrame` and rejected manual resize attempts.
+
+### Acceptance
+
+Electron 1.2.2 was explicitly accepted after Windows Human runtime/UX testing on 2026-08-30. The accepted portable executable SHA-256 is:
+
+`6785CED7C9CC6130E86B689AD5201406047495509746538B55425B933B3B039C`

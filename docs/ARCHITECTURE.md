@@ -1,4 +1,4 @@
-# Architecture — Electron 1.2.2 development candidate
+# Architecture — Electron 1.2.2 stable baseline
 
 ## Trust and window lifecycle
 
@@ -6,37 +6,27 @@ Renderer → preload allowlist → `electron/main.js` → services/store.
 
 `electron/main.js` exclusively coordinates `MainWindow` and `DockWindow`. Alarm and countdown schedulers receive an `openMainWindow(tab)` callback and never enumerate or manipulate BrowserWindow instances themselves.
 
-## Dock movement — current development state
+## Dock movement
 
 The Dock has two surfaces with different interaction requirements:
 
-- **Dial** — retains renderer click-vs-drag arbitration because the same surface must distinguish click-to-expand from drag-to-move.
-- **Expanded Panel** — now uses the same controlled renderer pointer-drag path only on the top grip. The failed native `-webkit-app-region: drag` attempt has been removed from the Panel handle.
+- **Dial** — keeps renderer click-vs-drag arbitration because the same surface distinguishes click-to-expand from drag-to-move.
+- **Expanded Panel** — uses the controlled renderer pointer-drag path only on the top grip.
 
 The main process owns the movement invariant:
 
-1. `dock-drag-start` snapshots the cursor and the Dock's starting bounds.
-2. Each drag frame computes only the new `x`/`y` and calls `setBounds(...)` with the **original width and height explicitly preserved**. It does not use repeated `setPosition(...)` calls.
-3. On persistence, the Dock width/height are normalized again from `getDockSize(workArea, dockVisualMode)` before snap and placement ratios are stored.
-4. On Windows, the frameless Dock disables `thickFrame` and rejects manual resize attempts because Dock size changes are application-controlled only.
+1. `dock-drag-start` snapshots the cursor and starting Dock bounds.
+2. Each drag frame computes only new `x` / `y` values and calls `setBounds(...)` with the original width and height explicitly preserved.
+3. Before persistence, Dock dimensions are normalized from `getDockSize(workArea, dockVisualMode)`, then snapped and stored.
+4. On Windows, the frameless Dock disables `thickFrame` and rejects manual resize because Dock size changes are application-controlled.
 
-This design intentionally makes size stability independent from movement and prevents an accidental movement-time size drift from becoming persisted state.
+This keeps movement independent from size and prevents DPI/rounding drift from accumulating or becoming persisted state.
 
-### Human acceptance status
-
-The previous packaged 1.2.2 artifact still failed Human runtime testing: the expanded Panel progressively enlarged while dragging. The source changes above are a **new fix candidate**, not an accepted fix.
-
-The public Issue #1 remains open until a newly packaged Windows artifact proves all of the following:
-
-- Panel dragging moves without any growth/shrink drift;
-- Panel remains at its intended logical size after release;
-- snap and placement persistence still work;
-- toolbar controls remain clickable;
-- Dial click-to-expand and Dial drag-to-move remain intact.
+The behavior was accepted in the Windows v1.2.2 runtime/UX gate after the earlier native drag-region approach was rejected.
 
 ## Alarm calculation
 
-`electron/services/alarm-occurrence.js` owns the canonical next-occurrence logic, including the existing five-minute grace period. Both the scheduler and compact Dock query this same logic; the Dock obtains it through the `alarms-get-next` IPC endpoint.
+`electron/services/alarm-occurrence.js` owns canonical next-occurrence logic, including the existing five-minute grace period. Both the scheduler and compact Dock query the same logic; the Dock obtains it through the `alarms-get-next` IPC endpoint.
 
 ## Store
 
