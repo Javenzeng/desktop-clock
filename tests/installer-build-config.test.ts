@@ -14,6 +14,6 @@ describe('Windows installer build configuration', () => {
     expect(command).toBeDefined();
     expect(command).toContain('electron-builder --win nsis');
     expect(command).toContain('--config.directories.output=dist-electron-installer');
-    expect(command).toContain('--config.win.artifactName=DesktopClock-Setup-${version}.${ext}');
+    expect(command).toContain('--config.win.artifactName=WhenDeck-Setup-${version}.${ext}');
   });
 });

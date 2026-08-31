@@ -101,7 +101,7 @@ async function rasterizeMaster() {
     image: master.resize({ width: size, height: size, quality: 'best' }),
   }));
   fs.writeFileSync(icoPath, createIco(frames));
-  console.log(`[icons] Generated centered J assets: PNG 512x512, ICO ${ICON_SIZES.join('/')}px`);
+  console.log(`[icons] Generated WhenDeck assets: PNG 512x512, ICO ${ICON_SIZES.join('/')}px`);
 }
 
 app.whenReady()

@@ -81,8 +81,8 @@ export interface ElectronDesktop {
     getVersion: () => Promise<string>;
     getWindowKind: () => Promise<WindowKind>;
     onOpenTab: (callback: (tab: AppTab) => void) => () => void;
-    contactDeveloper: () => Promise<StoreResult>;
-    copyDeveloperEmail: () => Promise<StoreResult>;
+    openProjectHome: () => Promise<StoreResult>;
+    openFeedback: () => Promise<StoreResult>;
   };
   menu: {
     showAppMenu: () => Promise<StoreResult>;

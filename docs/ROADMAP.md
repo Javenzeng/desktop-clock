@@ -1,38 +1,31 @@
 # Roadmap
 
-## Stable baseline — v1.2.2
+## Stable baseline — WhenDeck v1.3.0
 
-Electron 1.2.2 is the accepted functional reference for Desktop Clock.
+WhenDeck v1.3.0 is the accepted Electron functional and product-identity baseline.
 
-The stable baseline includes the Windows main clock, alarms, countdown, world clocks, system tray behavior, local persistence, themes, and the two-stage floating Dock.
+It includes the Windows main time surface, world clocks, alarms, countdowns, system tray behavior, local persistence, themes, the two-stage floating Dock, Windows notifications, portable distribution and an installer.
 
-## Next: Tauri 2 feasibility and benchmark
+## Runtime decision — KEEP_ELECTRON
 
-The next engineering step is a focused spike, not a migration commitment.
+A Tauri 2 feasibility spike was completed against the accepted Electron baseline.
 
-The spike should validate:
+The spike demonstrated substantial package-size and startup advantages, but the reviewed non-parity candidate used materially more idle RAM/processes and retained meaningful lifecycle, parity and hardening migration cost.
 
-- main window behavior;
-- transparent frameless Dock;
-- native/controlled drag feasibility;
-- system tray;
-- notifications;
-- always-on-top behavior;
-- multi-monitor placement;
-- startup behavior;
-- suspend/resume handling;
-- persistence approach.
+The project decision is therefore:
 
-Compare the accepted Electron baseline against the spike using:
+**KEEP_ELECTRON**
 
-- packaged size;
-- idle RAM;
-- process count;
-- cold startup time;
-- Dock interaction latency.
+The Tauri spike remains historical decision evidence and is not an active migration line.
 
-Migration should proceed only if the evidence materially advances the product goal: a polished, lightweight, privacy-first Windows desktop utility.
+## Candidate future quality gates
 
-## Later work
+Future work should be authorized as focused gates rather than bundled into unrelated releases. Candidate areas include:
 
-If Tauri is selected, functional parity comes before redesign or feature expansion. Native polish, accessibility, packaging/signing quality and distribution improvements follow only after parity is accepted.
+- dependency/security hardening;
+- Windows code signing and reputation/distribution quality;
+- accessibility and native-feeling polish;
+- packaging/release automation improvements;
+- focused product improvements grounded in real user needs.
+
+No item in this list is automatically authorized by the roadmap.

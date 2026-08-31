@@ -1,6 +1,6 @@
 export default {
   app: {
-    title: 'Desktop Clock',
+    title: 'WhenDeck',
     dock: 'Enter dock mode',
     menu: 'More menu',
     minimize: 'Minimize',
@@ -108,14 +108,13 @@ export default {
     ambientNote: 'Liquid ambient motion pauses while the window is hidden or Reduce motion is enabled.',
     updateFailed: 'Could not save the setting. Please try again.',
     about: 'About',
-    developer: 'Developer',
     version: 'Version',
-    contactDeveloper: 'Contact developer',
-    copyEmail: 'Copy email',
-    copy: 'Copy',
-    copied: 'Copied',
-    contactFailed: 'Could not open the mail client',
-    copyFailed: 'Could not copy the email address',
+    openSource: 'Open source',
+    projectHome: 'Project Home',
+    projectHomeDesc: 'View source, releases, and documentation on GitHub',
+    feedback: 'Feedback & Issues',
+    feedbackDesc: 'Report a bug or suggest an improvement',
+    linkFailed: 'Could not open the project link',
   },
   compact: {
     localTime: 'Local time',

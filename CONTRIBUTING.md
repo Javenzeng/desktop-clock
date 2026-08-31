@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping improve Desktop Clock.
+Thanks for helping improve WhenDeck.
 
 ## Before opening a change
 
@@ -24,6 +24,7 @@ Windows packaging can be checked with:
 
 ```bash
 npm run electron:build
+npm run electron:build:installer
 ```
 
 ## Pull requests
@@ -36,8 +37,8 @@ A good PR should include:
 - Windows/runtime observations when the change affects window behavior, tray behavior, notifications, persistence or packaging;
 - screenshots only when they materially clarify a UI change.
 
-Do not claim that a build is a stable release merely because automated checks pass. Release acceptance and release publication are maintainer decisions.
+Do not claim that a build is a stable release merely because automated checks pass. Release acceptance and publication are maintainer decisions.
 
 ## Privacy and scope
 
-Desktop Clock is privacy-first. Avoid adding telemetry, accounts, cloud dependencies or network requirements without prior project-level discussion.
+WhenDeck is privacy-first. Avoid adding telemetry, accounts, cloud dependencies or network requirements without prior project-level discussion.

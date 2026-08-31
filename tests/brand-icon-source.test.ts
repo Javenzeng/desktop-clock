@@ -9,11 +9,18 @@ const assetVerifier = fs.readFileSync('scripts/verify-build-assets.mjs', 'utf8')
 const iconGenerator = fs.readFileSync('scripts/generate-icons.mjs', 'utf8');
 const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 
-describe('single-source J brand icon', () => {
+describe('single-source WhenDeck temporal layers brand icon', () => {
   it('uses the shared BrandIcon component in the titlebar instead of a text glyph', () => {
     expect(appSource).toContain("import { BrandIcon } from './components/ui/BrandIcon'");
     expect(appSource).toContain('<BrandIcon className="brand-mark-title" />');
     expect(appSource).not.toContain('aria-hidden="true">J</span>');
+    expect(masterSvg).toContain('aria-label="WhenDeck temporal layers logo"');
+    expect(masterSvg).toContain('fill="#5667F2"');
+    expect(masterSvg).toContain('scale(1.5 1.3)');
+    expect(masterSvg).toContain('translate(256 4)');
+    expect(masterSvg).toContain('translate(256 177)');
+    expect(masterSvg).toContain('translate(256 350)');
+    expect(masterSvg).not.toContain('Desktop Clock J logo');
   });
 
   it('resolves the titlebar icon under both Vite dev and packaged file URLs', () => {
@@ -33,6 +40,7 @@ describe('single-source J brand icon', () => {
   it('requires every Windows small-icon and large-icon size', () => {
     expect(assetVerifier).toContain('16, 20, 24, 32, 40, 48, 64, 256');
     expect(assetVerifier).toContain('Missing ICO size');
+    expect(assetVerifier).toContain('coverage <= 0.45');
   });
 
   it('captures the decoded SVG page instead of trusting the first offscreen paint', () => {

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, ipcMain, Menu, nativeImage, nativeTheme, screen, shell, Tray } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, nativeImage, nativeTheme, screen, shell, Tray } from 'electron';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import store from './services/store.js';
@@ -15,7 +15,7 @@ import {
   keepBoundsVisible,
   snapDockBounds,
 } from './services/window-layout.js';
-import { buildDeveloperMailto, DEVELOPER_EMAIL } from './services/contact.js';
+import { FEEDBACK_URL, PROJECT_HOME_URL } from './services/project-links.js';
 import { getTitleBarOverlay } from './services/titlebar-theme.js';
 import { getWindowsTaskbarDetails, getWindowIconExtension } from './services/window-icon.js';
 
@@ -85,7 +85,7 @@ function applyRuntimeWindowIcon(win) {
   const taskbarDetails = getWindowsTaskbarDetails({
     platform: process.platform,
     appId: APP_ID,
-    appName: 'Desktop Clock',
+    appName: 'WhenDeck',
     runtimeIconPath: getRuntimeWindowIconPath(),
     executablePath: process.execPath,
     portableExecutableFile: process.env.PORTABLE_EXECUTABLE_FILE,
@@ -155,7 +155,7 @@ function createMainWindow() {
     thickFrame: true,
     backgroundColor: '#0b0c0f',
     icon: getRuntimeWindowIconPath(),
-    title: `Desktop Clock · J · v${app.getVersion()}`,
+    title: `WhenDeck · v${app.getVersion()}`,
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -216,7 +216,7 @@ function createDockWindow() {
     hasShadow: false,
     show: false,
     icon: getRuntimeWindowIconPath(),
-    title: `Desktop Clock Dock · J · v${app.getVersion()}`,
+    title: `WhenDeck Dock · v${app.getVersion()}`,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
@@ -427,14 +427,14 @@ function getMenuLabels() {
         dock: 'Enter dock mode',
         settings: 'Settings',
         quit: 'Quit',
-        tooltip: 'Desktop Clock · J',
+        tooltip: 'WhenDeck',
       }
     : {
         full: '打开完整界面',
         dock: '进入停靠模式',
         settings: '设置',
         quit: '退出',
-        tooltip: '桌面时钟 · J',
+        tooltip: 'WhenDeck',
       };
 }
 
@@ -485,23 +485,23 @@ function handleSettingsChanged() {
 function registerIpcHandlers() {
   ipcMain.handle('app-get-version', event => isTrustedSender(event) ? app.getVersion() : '0.0.0');
   ipcMain.handle('app-get-window-kind', event => getWindowKind(getSenderWindow(event)));
-  ipcMain.handle('app-contact-developer', async event => {
+  ipcMain.handle('app-open-project-home', async event => {
     getSenderWindow(event);
     try {
-      await shell.openExternal(buildDeveloperMailto(app.getVersion()));
+      await shell.openExternal(PROJECT_HOME_URL);
       return { ok: true };
     } catch (error) {
-      console.error('Failed to open developer email', error);
+      console.error('Failed to open project home', error);
       return { ok: false, error: 'WRITE_FAILED' };
     }
   });
-  ipcMain.handle('app-copy-developer-email', event => {
+  ipcMain.handle('app-open-feedback', async event => {
     getSenderWindow(event);
     try {
-      clipboard.writeText(DEVELOPER_EMAIL);
+      await shell.openExternal(FEEDBACK_URL);
       return { ok: true };
     } catch (error) {
-      console.error('Failed to copy developer email', error);
+      console.error('Failed to open feedback page', error);
       return { ok: false, error: 'WRITE_FAILED' };
     }
   });

@@ -13,9 +13,9 @@ What user problem or workflow limitation does this address?
 
 Describe the desired behavior, not only a specific implementation.
 
-## Why it fits Desktop Clock
+## Why it fits WhenDeck
 
-How does this support a polished, lightweight, privacy-first Windows desktop utility?
+How does this support a polished, lightweight, privacy-first Windows time control surface?
 
 ## Alternatives
 

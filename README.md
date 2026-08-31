@@ -1,39 +1,55 @@
-# Desktop Clock
+# WhenDeck
 
-A polished, privacy-first Windows desktop clock and floating dock utility.
+**WhenDeck — Now. Next. Remaining.**
 
-**Current stable release: v1.2.2**
+A quiet, privacy-first Windows time control surface for world clocks, alarms, countdowns, and a floating two-stage Dock.
 
-Desktop Clock is designed to stay quietly useful on the desktop all day: no account, no cloud dependency, and no telemetry by default.
+**Current stable release: v1.3.0**
+
+WhenDeck is designed to stay quietly useful on the desktop all day: no account, no cloud dependency, and no telemetry by default.
+
+> The repository keeps the historical `desktop-clock` slug for continuity. The product name is **WhenDeck**.
 
 ## Highlights
 
 - World clocks
-- Alarms
-- Countdown timer
+- Alarms with Windows notifications
+- Countdown timer with Windows notifications
 - Floating two-stage Dock: compact dial + expanded panel
 - System tray controls
 - Light / dark / system themes
 - Local settings and state persistence
 - Multi-monitor Dock placement
 - Portable Windows executable
+- Windows installer
 
 ## Download
 
-Download `DesktopClock-1.2.2.exe` from the GitHub **Releases** page.
+Download either artifact from the GitHub **Releases** page:
 
-The v1.2.2 portable executable is currently **unsigned**. Windows may display a SmartScreen warning. Verify the file before running it:
+- `WhenDeck-1.3.0.exe` — portable Windows executable
+- `WhenDeck-Setup-1.3.0.exe` — Windows installer
+
+The v1.3.0 executables are currently **unsigned**. Windows may display a SmartScreen warning.
+
+Verify the files before running them:
 
 ```text
-SHA-256
-6785CED7C9CC6130E86B689AD5201406047495509746538B55425B933B3B039C  DesktopClock-1.2.2.exe
+756A59F938323BA890C7B9A39972AB095ABE63A8A4E8210028DC1A9D808FCB06  WhenDeck-1.3.0.exe
+143971E50EC9C543430B8497A85049BD647E056274B18AA4EECEFF8D3E326900  WhenDeck-Setup-1.3.0.exe
 ```
 
-The same checksum is published with the release as `SHA256SUMS.txt`.
+The same checksums are published with the release as `SHA256SUMS.txt`.
+
+## Upgrade continuity
+
+v1.3.0 changes the public product identity to WhenDeck while preserving the existing local-data identity used by v1.2.2. Human Windows acceptance verified that existing alarms, world clocks, settings and other local state remained available after the upgrade.
 
 ## Privacy
 
-Desktop Clock works without an account or cloud service. Application state is stored locally. No telemetry is enabled by default.
+WhenDeck works without an account or cloud service. Application state is stored locally. No telemetry is enabled by default.
+
+The About surface links only to the project home and GitHub issue tracker; it does not expose a personal developer email.
 
 ## Build from source
 
@@ -51,23 +67,29 @@ npm run check
 npm run build
 ```
 
-Build the portable Electron executable:
+Build the portable executable:
 
 ```bash
 npm run electron:build
 ```
 
-See [`docs/RELEASING.md`](docs/RELEASING.md) for the release-build procedure and verification steps.
+Build the installer:
+
+```bash
+npm run electron:build:installer
+```
+
+See [`docs/RELEASING.md`](docs/RELEASING.md) for release-build and verification guidance.
 
 ## Architecture
 
-The current stable baseline uses Electron with a React/Vite renderer. Window lifecycle is centralized in the Electron main process; alarm/countdown services do not own BrowserWindow instances. The Dock has explicit movement/size invariants to avoid Windows DPI-related bounds drift.
+The accepted runtime remains Electron with a React/Vite renderer. Window lifecycle is centralized in the Electron main process, and alarm/countdown services do not own BrowserWindow instances. The Dock has explicit movement/size invariants to avoid Windows DPI-related bounds drift.
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Roadmap
 
-v1.2.2 is the accepted Electron functional baseline. The next engineering phase is a focused Tauri 2 feasibility and benchmark spike—not an automatic rewrite. Migration will be decided from measured package size, idle RAM, process count, startup time and Dock interaction behavior.
+The Tauri feasibility spike is complete and the project decision is **KEEP_ELECTRON**. v1.3.0 is the accepted WhenDeck product-identity baseline.
 
 See [`docs/ROADMAP.md`](docs/ROADMAP.md).
 

@@ -1,10 +1,30 @@
-# Architecture — Electron 1.2.2 stable baseline
+# Architecture — WhenDeck v1.3.0 stable baseline
 
 ## Trust and window lifecycle
 
 Renderer → preload allowlist → `electron/main.js` → services/store.
 
 `electron/main.js` exclusively coordinates `MainWindow` and `DockWindow`. Alarm and countdown schedulers receive an `openMainWindow(tab)` callback and never enumerate or manipulate BrowserWindow instances themselves.
+
+## Release identity and local-data continuity
+
+v1.3.0 changes the public product identity to **WhenDeck** while intentionally preserving compatibility identity used by the accepted v1.2.2 runtime:
+
+- package name: `times`
+- Windows app ID: `com.j.desktopclock`
+- local store filename: `times-data.json`
+- schema version: 4
+
+This keeps existing local state on the same user-data path while allowing public product and artifact names to move to WhenDeck. The public repository retains the historical `desktop-clock` slug for continuity.
+
+## External-link boundary
+
+The renderer exposes only two project-level actions through preload:
+
+- open Project Home;
+- open Feedback & Issues.
+
+The main process owns the fixed GitHub URLs. Renderer code does not pass arbitrary external URLs through these actions.
 
 ## Dock movement
 
@@ -21,8 +41,6 @@ The main process owns the movement invariant:
 4. On Windows, the frameless Dock disables `thickFrame` and rejects manual resize because Dock size changes are application-controlled.
 
 This keeps movement independent from size and prevents DPI/rounding drift from accumulating or becoming persisted state.
-
-The behavior was accepted in the Windows v1.2.2 runtime/UX gate after the earlier native drag-region approach was rejected.
 
 ## Alarm calculation
 

@@ -1,6 +1,6 @@
 export default {
   app: {
-    title: '桌面时钟',
+    title: 'WhenDeck',
     dock: '进入停靠模式',
     menu: '更多菜单',
     minimize: '最小化',
@@ -108,14 +108,13 @@ export default {
     ambientNote: '液态氛围效果会在窗口隐藏或启用“减少动态效果”时自动暂停。',
     updateFailed: '设置保存失败，请重试',
     about: '关于',
-    developer: '开发者',
     version: '版本',
-    contactDeveloper: '联系开发者',
-    copyEmail: '复制邮箱',
-    copy: '复制',
-    copied: '已复制',
-    contactFailed: '无法打开邮件客户端',
-    copyFailed: '复制邮箱失败',
+    openSource: '开源项目',
+    projectHome: '项目主页',
+    projectHomeDesc: '在 GitHub 查看源码、版本与文档',
+    feedback: '反馈与问题',
+    feedbackDesc: '报告问题或提出改进建议',
+    linkFailed: '无法打开项目链接',
   },
   compact: {
     localTime: '本地时间',

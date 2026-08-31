@@ -44,4 +44,10 @@ describe('main shell structure', () => {
     expect(cssSource).toContain('.sidebar:not(.collapsed) .nav-label');
     expect(cssSource).toContain('.sidebar-footer');
   });
+
+  it('centers Settings inside the content workspace at a bounded readable width', () => {
+    expect(cssRule('.settings-layout')).toContain('width: min(840px, 100%)');
+    expect(cssRule('.settings-layout')).toContain('margin-inline: auto');
+  });
+
 });

@@ -2,7 +2,7 @@
 
 ## Supported version
 
-The current supported stable line is **v1.2.2**.
+The current supported stable line is **v1.3.0**.
 
 ## Reporting a vulnerability
 
@@ -14,4 +14,6 @@ For non-sensitive bugs, use the normal issue tracker.
 
 ## Security posture
 
-Desktop Clock is designed to run locally without an account, cloud dependency or telemetry by default. Electron renderer access is constrained through the preload boundary and main-process validation; security-sensitive changes should preserve those boundaries.
+WhenDeck is designed to run locally without an account, cloud dependency or telemetry by default. Electron renderer access is constrained through the preload boundary and main-process validation; security-sensitive changes should preserve those boundaries.
+
+The v1.3.0 release removes the previous personal-email contact capability from the runtime and uses fixed project-level GitHub links for normal feedback.

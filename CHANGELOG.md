@@ -1,5 +1,48 @@
 # Changelog
 
+## 1.3.0 — 2026-08-31
+
+Product identity and visual coherence release.
+
+### WhenDeck identity
+
+- Renamed the public product identity from Desktop Clock to **WhenDeck**.
+- Adopted the release line **WhenDeck — Now. Next. Remaining.**
+- Added the WhenDeck layered-deck brand mark across runtime and packaging surfaces.
+- Updated main-window, Dock, tray and packaged artifact identity.
+- Added both portable and NSIS installer artifacts.
+
+### Privacy and project contact
+
+- Removed the personal developer email from the product UI/runtime.
+- Removed `mailto:` / copy-email / personal-contact IPC capability.
+- Replaced personal contact actions with fixed project-level links:
+  - Project Home
+  - Feedback & Issues
+- Renderer code cannot pass arbitrary external URLs through these actions.
+
+### Settings and visual coherence
+
+- Centered the Settings content within a bounded workspace.
+- Refined the About surface around the WhenDeck identity, version, MIT license and project links.
+- Kept the existing application architecture and avoided a global visual redesign.
+
+### Compatibility and acceptance
+
+- Preserved the existing local-data identity and schema so v1.2.2 user state carries forward.
+- Preserved the Electron runtime and existing functional behavior.
+- Automated verification passed with 22 test files / 91 tests before and after icon generation.
+- Human Windows acceptance passed for both portable and installed runtime.
+- Existing data remained available after upgrade.
+- Alarms and countdowns continued to deliver Windows notifications.
+
+Accepted v1.3.0 artifacts:
+
+```text
+756A59F938323BA890C7B9A39972AB095ABE63A8A4E8210028DC1A9D808FCB06  WhenDeck-1.3.0.exe
+143971E50EC9C543430B8497A85049BD647E056274B18AA4EECEFF8D3E326900  WhenDeck-Setup-1.3.0.exe
+```
+
 ## 1.2.2 — 2026-08-30
 
 First stable public OSS baseline.

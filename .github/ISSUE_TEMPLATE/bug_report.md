@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a reproducible Desktop Clock defect
+about: Report a reproducible WhenDeck defect
 title: ""
 labels: bug
 assignees: ""
@@ -12,7 +12,7 @@ Describe the problem clearly.
 
 ## Environment
 
-- Desktop Clock version:
+- WhenDeck version:
 - Windows version:
 - Display scaling / DPI:
 - Number of monitors:

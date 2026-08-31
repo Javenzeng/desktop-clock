@@ -13,8 +13,8 @@ contextBridge.exposeInMainWorld('desktop', {
     getVersion: () => ipcRenderer.invoke('app-get-version'),
     getWindowKind: () => ipcRenderer.invoke('app-get-window-kind'),
     onOpenTab: subscribe('app-open-tab'),
-    contactDeveloper: () => ipcRenderer.invoke('app-contact-developer'),
-    copyDeveloperEmail: () => ipcRenderer.invoke('app-copy-developer-email'),
+    openProjectHome: () => ipcRenderer.invoke('app-open-project-home'),
+    openFeedback: () => ipcRenderer.invoke('app-open-feedback'),
   },
   menu: {
     showAppMenu: () => ipcRenderer.invoke('menu-show-app'),

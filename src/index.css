@@ -1090,7 +1090,8 @@ input:focus-visible {
 
 /* Settings */
 .settings-layout {
-  width: min(680px, 100%);
+  width: min(840px, 100%);
+  margin-inline: auto;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -1995,48 +1996,55 @@ html[data-theme='light'] .location-results-wrap {
 }
 
 .about-contact-row {
-  justify-content: space-between;
+  align-items: stretch;
 }
 
-.about-email-button,
-.about-copy-button {
-  border: 0;
-  color: inherit;
-  background: transparent;
-  font: inherit;
-  cursor: pointer;
-}
-
-.about-email-button {
+.about-link-button {
   min-width: 0;
-  padding: 8px 10px;
+  flex: 1 1 0;
+  padding: 10px 12px;
   display: flex;
   align-items: center;
   gap: 11px;
+  border: 1px solid var(--color-border);
   border-radius: 11px;
   color: var(--color-primary-hover);
+  background: transparent;
+  font: inherit;
   text-align: left;
+  cursor: pointer;
 }
 
-.about-email-button:hover,
-.about-email-button:focus-visible {
+.about-link-button:hover,
+.about-link-button:focus-visible {
+  border-color: rgba(109, 148, 255, 0.28);
   background: rgba(79, 125, 243, 0.10);
   outline: none;
 }
 
-.about-email-button span {
+.about-link-button > svg,
+.about-link-mark {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+
+.about-link-button span {
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.about-email-button small {
+.about-link-button small {
+  overflow: hidden;
   color: var(--color-text-muted);
   font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.about-email-button strong {
+.about-link-button strong {
   overflow: hidden;
   color: var(--color-text);
   font-size: 14px;
@@ -2045,35 +2053,12 @@ html[data-theme='light'] .location-results-wrap {
   white-space: nowrap;
 }
 
-.about-copy-button {
-  min-height: 36px;
-  flex: 0 0 auto;
-  padding: 0 11px;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  color: var(--color-text-muted);
-}
-
-.about-copy-button:hover,
-.about-copy-button:focus-visible {
-  color: var(--color-text);
-  border-color: rgba(109, 148, 255, 0.28);
-  background: var(--color-surface-hover);
-  outline: none;
-}
-
 @media (max-width: 760px) {
   .about-contact-row {
     align-items: stretch;
     flex-direction: column;
   }
 
-  .about-copy-button {
-    justify-content: center;
-  }
 }
 
 @media (max-width: 680px) {

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, Mail, MonitorSmartphone } from 'lucide-react';
+import { MessageSquare, MonitorSmartphone } from 'lucide-react';
 import { Page, PageBody, PageHeader } from './ui/Page';
 import { Switch } from './ui/Switch';
+import { BrandIcon } from './ui/BrandIcon';
 import type { AppSettings } from '../electron';
 import { useI18n } from '../i18n';
 
@@ -29,12 +30,10 @@ export default function SettingsView() {
   const [startupMode, setStartupMode] = useState<AppSettings['startupMode']>('full');
   const [reduceMotion, setReduceMotion] = useState(false);
   const [appVersion, setAppVersion] = useState('…');
-  const [emailCopied, setEmailCopied] = useState(false);
   const [pendingSetting, setPendingSetting] = useState<PendingSetting>(null);
   const [errorMsg, setErrorMsg] = useState('');
   const pendingSettingRef = useRef<PendingSetting>(null);
   const committedOpacityRef = useRef(1);
-  const copiedTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     void window.desktop.app.getVersion().then(setAppVersion);
@@ -50,9 +49,6 @@ export default function SettingsView() {
       setStartupMode(settings.startupMode);
       setReduceMotion(settings.reduceMotion);
     });
-    return () => {
-      if (copiedTimerRef.current !== null) window.clearTimeout(copiedTimerRef.current);
-    };
   }, []);
 
   const updateSettings = async (pendingKey: Exclude<PendingSetting, null>, patch: Partial<AppSettings>) => {
@@ -153,23 +149,14 @@ export default function SettingsView() {
     }
   };
 
-  const handleContactDeveloper = async () => {
-    const result = await window.desktop.app.contactDeveloper();
-    if (!result.ok) setErrorMsg(t('settings.contactFailed'));
+  const handleOpenProjectHome = async () => {
+    const result = await window.desktop.app.openProjectHome();
+    if (!result.ok) setErrorMsg(t('settings.linkFailed'));
   };
 
-  const handleCopyEmail = async () => {
-    const result = await window.desktop.app.copyDeveloperEmail();
-    if (!result.ok) {
-      setErrorMsg(t('settings.copyFailed'));
-      return;
-    }
-    setEmailCopied(true);
-    if (copiedTimerRef.current !== null) window.clearTimeout(copiedTimerRef.current);
-    copiedTimerRef.current = window.setTimeout(() => {
-      copiedTimerRef.current = null;
-      setEmailCopied(false);
-    }, 1800);
+  const handleOpenFeedback = async () => {
+    const result = await window.desktop.app.openFeedback();
+    if (!result.ok) setErrorMsg(t('settings.linkFailed'));
   };
 
   const disabled = pendingSetting !== null;
@@ -313,23 +300,27 @@ export default function SettingsView() {
             <h2 className="settings-section-title">{t('settings.about')}</h2>
             <div className="settings-card about-card">
               <div className="about-product-row">
-                <div className="about-product-mark">J</div>
-                <div className="setting-copy">
-                  <span className="font-medium text-base">Desktop Clock</span>
-                  <span className="text-sm text-muted">{t('settings.developer')}: J · {t('settings.version')}: {appVersion}</span>
+                <BrandIcon className="about-product-mark" />
+                <div className="setting-copy about-product-copy">
+                  <span className="font-medium text-base">WhenDeck</span>
+                  <span className="text-sm text-muted">Now. Next. Remaining.</span>
+                  <span className="text-sm text-muted">{t('settings.openSource')} · MIT License · {t('settings.version')}: {appVersion}</span>
                 </div>
               </div>
               <div className="about-contact-row">
-                <button type="button" className="about-email-button" onClick={() => void handleContactDeveloper()}>
-                  <Mail size={17} />
+                <button type="button" className="about-link-button" onClick={() => void handleOpenProjectHome()}>
+                  <BrandIcon className="about-link-mark" />
                   <span>
-                    <small>{t('settings.contactDeveloper')}</small>
-                    <strong>157156817@qq.com</strong>
+                    <strong>{t('settings.projectHome')}</strong>
+                    <small>{t('settings.projectHomeDesc')}</small>
                   </span>
                 </button>
-                <button type="button" className="about-copy-button" onClick={() => void handleCopyEmail()} aria-label={t('settings.copyEmail')} title={t('settings.copyEmail')}>
-                  {emailCopied ? <Check size={17} /> : <Copy size={17} />}
-                  <span>{emailCopied ? t('settings.copied') : t('settings.copy')}</span>
+                <button type="button" className="about-link-button" onClick={() => void handleOpenFeedback()}>
+                  <MessageSquare size={18} />
+                  <span>
+                    <strong>{t('settings.feedback')}</strong>
+                    <small>{t('settings.feedbackDesc')}</small>
+                  </span>
                 </button>
               </div>
             </div>

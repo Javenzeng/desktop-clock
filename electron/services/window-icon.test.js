@@ -17,16 +17,16 @@ describe('getWindowsTaskbarDetails', () => {
     expect(getWindowsTaskbarDetails({
       platform: 'win32',
       appId: 'com.j.desktopclock',
-      appName: 'Desktop Clock',
+      appName: 'WhenDeck',
       runtimeIconPath: 'C:\\Temp\\resources\\icon.ico',
-      executablePath: 'C:\\Temp\\portable-runtime\\DesktopClock.exe',
-      portableExecutableFile: 'D:\\Apps\\DesktopClock-1.2.1.exe',
+      executablePath: 'C:\\Temp\\portable-runtime\\WhenDeck.exe',
+      portableExecutableFile: 'D:\\Apps\\WhenDeck-1.3.0.exe',
     })).toEqual({
       appId: 'com.j.desktopclock',
-      appIconPath: 'D:\\Apps\\DesktopClock-1.2.1.exe',
+      appIconPath: 'D:\\Apps\\WhenDeck-1.3.0.exe',
       appIconIndex: 0,
-      relaunchCommand: 'D:\\Apps\\DesktopClock-1.2.1.exe',
-      relaunchDisplayName: 'Desktop Clock',
+      relaunchCommand: 'D:\\Apps\\WhenDeck-1.3.0.exe',
+      relaunchDisplayName: 'WhenDeck',
     });
   });
 
@@ -34,7 +34,7 @@ describe('getWindowsTaskbarDetails', () => {
     expect(getWindowsTaskbarDetails({
       platform: 'win32',
       appId: 'com.j.desktopclock',
-      appName: 'Desktop Clock',
+      appName: 'WhenDeck',
       runtimeIconPath: 'D:\\Project\\build\\icon.ico',
       executablePath: 'D:\\Project\\node_modules\\electron\\electron.exe',
     })).toEqual({
@@ -42,7 +42,7 @@ describe('getWindowsTaskbarDetails', () => {
       appIconPath: 'D:\\Project\\build\\icon.ico',
       appIconIndex: 0,
       relaunchCommand: 'D:\\Project\\node_modules\\electron\\electron.exe',
-      relaunchDisplayName: 'Desktop Clock',
+      relaunchDisplayName: 'WhenDeck',
     });
   });
 
