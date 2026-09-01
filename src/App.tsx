@@ -19,10 +19,6 @@ import type { AppTab } from './electron';
 import { bindAppearance } from './appearance';
 import { setLocale, useI18n } from './i18n';
 
-function setMotionPreference(reduceMotion: boolean) {
-  document.documentElement.classList.toggle('reduce-motion', reduceMotion);
-}
-
 function MainApp() {
   const [activeTab, setActiveTab] = useState<AppTab>('world');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -38,7 +34,6 @@ function MainApp() {
       if (!settings) return;
       setLocale(settings.locale);
       setSidebarCollapsed(settings.sidebarCollapsed);
-      setMotionPreference(settings.reduceMotion);
     };
 
     void applySettings();

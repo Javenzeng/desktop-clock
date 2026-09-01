@@ -31,7 +31,7 @@
   font: inherit;
   font-size: 1.25rem;
   font-weight: 600;
-  background: rgba(42, 47, 64, 0.72);
+  background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   color: var(--color-text);
@@ -53,7 +53,7 @@
 }
 
 .timefield-input:hover:not(:disabled) {
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: var(--md-sys-color-outline);
 }
 
 .timefield-input:focus-visible {

@@ -41,6 +41,6 @@ describe('world-clock fluid pointer drag source', () => {
 
   it('animates displaced rows with FLIP while respecting reduced motion', () => {
     expect(listSource).toContain('.animate(');
-    expect(cssSource).toContain('.reduce-motion .world-clock-drag-overlay');
+    expect(listSource).toContain("window.matchMedia('(prefers-reduced-motion: reduce)').matches");
   });
 });

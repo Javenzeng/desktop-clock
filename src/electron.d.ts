@@ -25,7 +25,6 @@ export interface AppSettings {
   dockPlacement: DockPlacement | null;
   startupMode: 'full' | 'last' | 'dock';
   lastWindowMode: 'full' | 'dock';
-  reduceMotion: boolean;
 }
 
 export interface NextAlarmData {

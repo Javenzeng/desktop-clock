@@ -43,7 +43,6 @@ export default function DockWindow() {
     if (storedSettings) {
       setSettings(storedSettings);
       setLocale(storedSettings.locale);
-      document.documentElement.classList.toggle('reduce-motion', storedSettings.reduceMotion);
     }
     if (storedClocks) setClocks(storedClocks);
   };
@@ -204,7 +203,6 @@ export default function DockWindow() {
           aria-label={`${dialLabel} ${accessibleTime}`}
           title={`${dialLabel} · ${locale === 'zh-CN' ? '拖动可移动，单击可展开' : 'Drag to move, click to expand'}`}
         >
-          <span className="dock-dial-glow" aria-hidden="true" />
           {dayPeriod && <span className="dock-dial-period">{dayPeriod}</span>}
           <strong className={`dock-dial-time time-display${dayPeriod ? ' has-period' : ''}`}>{dialTime}</strong>
         </button>

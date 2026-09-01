@@ -16,7 +16,6 @@ type PendingSetting = keyof Pick<
   | 'windowOpacity'
   | 'dockSide'
   | 'startupMode'
-  | 'reduceMotion'
 > | null;
 
 export default function SettingsView() {
@@ -28,7 +27,6 @@ export default function SettingsView() {
   const [windowOpacity, setWindowOpacity] = useState(1);
   const [dockSide, setDockSide] = useState<AppSettings['dockSide']>('right');
   const [startupMode, setStartupMode] = useState<AppSettings['startupMode']>('full');
-  const [reduceMotion, setReduceMotion] = useState(false);
   const [appVersion, setAppVersion] = useState('…');
   const [pendingSetting, setPendingSetting] = useState<PendingSetting>(null);
   const [errorMsg, setErrorMsg] = useState('');
@@ -47,7 +45,6 @@ export default function SettingsView() {
       committedOpacityRef.current = settings.windowOpacity;
       setDockSide(settings.dockSide);
       setStartupMode(settings.startupMode);
-      setReduceMotion(settings.reduceMotion);
     });
   }, []);
 
@@ -119,16 +116,6 @@ export default function SettingsView() {
     const previous = startupMode;
     setStartupMode(mode);
     if (!await updateSetting('startupMode', mode)) setStartupMode(previous);
-  };
-
-  const handleReduceMotion = async (checked: boolean) => {
-    const previous = reduceMotion;
-    setReduceMotion(checked);
-    document.documentElement.classList.toggle('reduce-motion', checked);
-    if (!await updateSetting('reduceMotion', checked)) {
-      setReduceMotion(previous);
-      document.documentElement.classList.toggle('reduce-motion', previous);
-    }
   };
 
   const previewOpacity = (value: number) => {
@@ -251,14 +238,6 @@ export default function SettingsView() {
                   />
                   <output className="opacity-value">{opacityPercent}%</output>
                 </div>
-              </div>
-
-              <div className="setting-row">
-                <div className="setting-copy">
-                  <span className="font-medium text-base">{t('settings.reduceMotion')}</span>
-                  <span className="text-sm text-muted">{t('settings.reduceMotionDesc')}</span>
-                </div>
-                <Switch checked={reduceMotion} onCheckedChange={checked => void handleReduceMotion(checked)} disabled={disabled} />
               </div>
             </div>
           </section>

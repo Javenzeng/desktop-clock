@@ -4,7 +4,7 @@
 
 A quiet, privacy-first Windows time control surface for world clocks, alarms, countdowns, and a floating two-stage Dock.
 
-**Current stable release: v1.3.0**
+**Current stable release: v1.4.0**
 
 WhenDeck is designed to stay quietly useful on the desktop all day: no account, no cloud dependency, and no telemetry by default.
 
@@ -27,23 +27,27 @@ WhenDeck is designed to stay quietly useful on the desktop all day: no account, 
 
 Download either artifact from the GitHub **Releases** page:
 
-- `WhenDeck-1.3.0.exe` — portable Windows executable
-- `WhenDeck-Setup-1.3.0.exe` — Windows installer
+- `WhenDeck-1.4.0.exe` — portable Windows executable
+- `WhenDeck-Setup-1.4.0.exe` — Windows installer
 
-The v1.3.0 executables are currently **unsigned**. Windows may display a SmartScreen warning.
+The v1.4.0 executables are currently **unsigned**. Windows may display a SmartScreen warning.
 
 Verify the files before running them:
 
 ```text
-756A59F938323BA890C7B9A39972AB095ABE63A8A4E8210028DC1A9D808FCB06  WhenDeck-1.3.0.exe
-143971E50EC9C543430B8497A85049BD647E056274B18AA4EECEFF8D3E326900  WhenDeck-Setup-1.3.0.exe
+3534A5623E402A52D9ECB3A4D0304ED72B6B0E8CE76DEA6D632B52CA58016D35  WhenDeck-1.4.0.exe
+6916012E8A7D4BD33DE384BE6120658270BE4B6083E81D54A97AE7D085D5D2FC  WhenDeck-Setup-1.4.0.exe
 ```
 
 The same checksums are published with the release as `SHA256SUMS.txt`.
 
 ## Upgrade continuity
 
-v1.3.0 changes the public product identity to WhenDeck while preserving the existing local-data identity used by v1.2.2. Human Windows acceptance verified that existing alarms, world clocks, settings and other local state remained available after the upgrade.
+v1.4.0 preserves the existing local-data identity and schema used by v1.3.0. Human Windows acceptance verified a direct cover-install over v1.3.0: existing settings/data remained available, alarms and countdowns remained normal, and the installed app relaunched normally.
+
+## Resident quality
+
+v1.4.0 removes an unnecessary continuously animated Dock glow and the now-obsolete application-specific Reduce Motion setting. System reduced-motion preferences remain respected through the platform. Human real-machine acceptance observed approximately 0.1% CPU at the captured idle moment after the cleanup; Task Manager memory observations are treated as smoke evidence rather than a controlled benchmark.
 
 ## Privacy
 
@@ -89,7 +93,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Roadmap
 
-The Tauri feasibility spike is complete and the project decision is **KEEP_ELECTRON**. v1.3.0 is the accepted WhenDeck product-identity baseline.
+The Tauri feasibility spike is complete and the project decision is **KEEP_ELECTRON**. v1.4.0 is the accepted resident-quality baseline.
 
 See [`docs/ROADMAP.md`](docs/ROADMAP.md).
 

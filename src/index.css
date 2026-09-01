@@ -202,7 +202,6 @@ input:focus-visible {
   filter: blur(72px);
   opacity: 0.22;
   pointer-events: none;
-  animation: ambient-drift 22s ease-in-out infinite alternate;
 }
 
 .ambient-orb-one {
@@ -215,14 +214,6 @@ input:focus-visible {
   right: -26vmax;
   bottom: -40vmax;
   background: radial-gradient(circle, rgba(54, 211, 190, 0.55), rgba(71, 83, 221, 0.14) 55%, transparent 72%);
-  animation-delay: -8s;
-  animation-duration: 28s;
-}
-
-@keyframes ambient-drift {
-  0% { transform: translate3d(-2%, -1%, 0) scale(0.96); }
-  50% { transform: translate3d(8%, 5%, 0) scale(1.05); }
-  100% { transform: translate3d(-4%, 9%, 0) scale(1); }
 }
 
 .title-bar {
@@ -578,11 +569,6 @@ input:focus-visible {
 
 .world-clock-list.is-sorting .world-clock-row:hover {
   transform: none;
-}
-
-.reduce-motion .world-clock-drag-overlay,
-.reduce-motion .world-clock-row {
-  transition: none !important;
 }
 
 .world-clock-row {
@@ -1742,16 +1728,6 @@ html[data-window='dock'] #root {
   transform: scale(0.99) translateZ(0);
 }
 
-.dock-dial-glow {
-  position: absolute;
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: rgba(80, 120, 246, 0.18);
-  filter: blur(18px);
-  animation: dial-breathe 4.8s ease-in-out infinite;
-}
-
 .dock-dial-period {
   position: absolute;
   z-index: 1;
@@ -1868,14 +1844,6 @@ html[data-window='dock'] #root {
   to { opacity: 1; transform: scale(1); }
 }
 
-@keyframes dial-breathe {
-  0%, 100% { opacity: 0.5; transform: scale(0.86); }
-  50% { opacity: 1; transform: scale(1.12); }
-}
-
-.reduce-motion *,
-.reduce-motion *::before,
-.reduce-motion *::after,
 .window-hidden *,
 .window-hidden *::before,
 .window-hidden *::after {

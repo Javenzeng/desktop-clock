@@ -1,10 +1,12 @@
 # Roadmap
 
-## Stable baseline — WhenDeck v1.3.0
+## Stable baseline — WhenDeck v1.4.0
 
-WhenDeck v1.3.0 is the accepted Electron functional and product-identity baseline.
+WhenDeck v1.4.0 is the accepted Electron resident-quality baseline.
 
 It includes the Windows main time surface, world clocks, alarms, countdowns, system tray behavior, local persistence, themes, the two-stage floating Dock, Windows notifications, portable distribution and an installer.
+
+v1.4.0 also removes unnecessary continuous Dock/ambient animation and the obsolete application-specific Reduce Motion mechanism while retaining system reduced-motion accessibility behavior. The release intentionally reduces code and resident cost without adding a performance framework or changing the scheduler architecture.
 
 ## Runtime decision — KEEP_ELECTRON
 

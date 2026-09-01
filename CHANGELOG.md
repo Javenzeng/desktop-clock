@@ -1,5 +1,40 @@
 # Changelog
 
+## 1.4.0 — 2026-09-01
+
+Resident-quality and cleanup release.
+
+### Lower idle cost
+
+- Removed the continuously animated Dock glow and its `dial-breathe` animation after real-machine A/B evidence identified it as the dominant idle-CPU cost in the Dock state.
+- Removed continuous `ambient-drift` motion while keeping the static ambient visual treatment.
+- Kept the existing Electron runtime and scheduler architecture; no timer framework or optimization layer was added.
+
+### Simpler motion behavior
+
+- Removed the application-specific **Reduce Motion** setting, state, persistence field, type wiring, translations and custom CSS class.
+- Kept system accessibility behavior through `prefers-reduced-motion` in the renderer/CSS and Electron system animation preferences in the main process.
+- Kept schema 4 with no migration or compatibility branch; stale persisted `reduceMotion` data is naturally normalized away.
+
+### Theme and copy cleanup
+
+- Fixed Alarm time fields in light theme by replacing dark-only hard-coded colors with existing theme tokens.
+- Replaced the world-clock note example with persona-neutral copy.
+
+### Verification and acceptance
+
+- Final candidate: 16 changed paths, 14 insertions / 84 deletions, net **-70 lines** from v1.3.0.
+- Automated verification passed: 22 test files / 91 tests, check and build.
+- Portable and NSIS installer packaging passed under fresh external scratch execution.
+- Human Windows cover-install acceptance passed: prior settings/data remained, alarms and countdowns remained normal, Reduce Motion was gone, Alarm light-theme colors were correct, and relaunch was normal.
+
+Accepted v1.4.0 artifacts:
+
+```text
+3534A5623E402A52D9ECB3A4D0304ED72B6B0E8CE76DEA6D632B52CA58016D35  WhenDeck-1.4.0.exe
+6916012E8A7D4BD33DE384BE6120658270BE4B6083E81D54A97AE7D085D5D2FC  WhenDeck-Setup-1.4.0.exe
+```
+
 ## 1.3.0 — 2026-08-31
 
 Product identity and visual coherence release.

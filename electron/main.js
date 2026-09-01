@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, Menu, nativeImage, nativeTheme, screen, shell, Tray } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, nativeImage, nativeTheme, screen, shell, systemPreferences, Tray } from 'electron';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import store from './services/store.js';
@@ -305,7 +305,7 @@ function animateDock(mode) {
   );
   setDockVisualState(mode, dockPinned);
 
-  if (settings?.reduceMotion) {
+  if (systemPreferences.getAnimationSettings().prefersReducedMotion) {
     dockWindow.setBounds(target, false);
     return Promise.resolve(true);
   }

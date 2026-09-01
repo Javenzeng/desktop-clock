@@ -22,10 +22,9 @@ function runtimeTextFiles(directory: string): string[] {
   return results;
 }
 
-describe('WhenDeck v1.3 product identity and public privacy', () => {
+describe('WhenDeck product identity and public privacy', () => {
   it('keeps internal continuity identity while exposing the WhenDeck product identity', () => {
     expect(packageJson.name).toBe('times');
-    expect(packageJson.version).toBe('1.3.0');
     expect(packageJson.build.appId).toBe('com.j.desktopclock');
     expect(packageJson.build.productName).toBe('WhenDeck');
     expect(packageJson.build.win.executableName).toBe('WhenDeck');

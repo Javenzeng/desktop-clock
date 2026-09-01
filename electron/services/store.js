@@ -23,7 +23,6 @@ export const DEFAULT_DATA = Object.freeze({
     dockPlacement: null,
     startupMode: 'full',
     lastWindowMode: 'full',
-    reduceMotion: false,
   }),
   alarms: Object.freeze([]),
   worldClocks: Object.freeze([]),
@@ -77,7 +76,6 @@ const SETTING_VALIDATORS = Object.freeze({
   dockPlacement: isValidDockPlacement,
   startupMode: value => ['full', 'last', 'dock'].includes(value),
   lastWindowMode: value => ['full', 'dock'].includes(value),
-  reduceMotion: value => typeof value === 'boolean',
 });
 
 function validateSettings(value) {

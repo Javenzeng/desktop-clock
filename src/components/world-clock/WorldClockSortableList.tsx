@@ -106,7 +106,7 @@ export function WorldClockSortableList({
   useLayoutEffect(() => {
     const previousRects = flipRectsRef.current;
     flipRectsRef.current = null;
-    if (!previousRects || document.documentElement.classList.contains('reduce-motion')) return;
+    if (!previousRects || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const rows = listRef.current?.querySelectorAll<HTMLElement>('.world-clock-row[data-clock-id]');
     rows?.forEach(row => {
       const id = row.dataset.clockId;

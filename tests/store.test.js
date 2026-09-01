@@ -17,7 +17,6 @@ const validSettings = (overrides = {}) => ({
   dockPlacement: null,
   startupMode: 'full',
   lastWindowMode: 'full',
-  reduceMotion: false,
   ...overrides,
 });
 
@@ -74,13 +73,14 @@ describe('Store Service', () => {
       exists: true,
       content: JSON.stringify({
         schemaVersion: 4,
-        settings: validSettings({ locale: 'en-US', windowOpacity: 9 }),
+        settings: validSettings({ locale: 'en-US', windowOpacity: 9, reduceMotion: true }),
       }),
     });
     const { readData } = await import('../electron/services/store.js');
     const data = readData();
     expect(data.settings.locale).toBe('en-US');
     expect(data.settings.windowOpacity).toBe(1);
+    expect(data.settings).not.toHaveProperty('reduceMotion');
   });
 
   it('projects a future schema for safe reads but never rewrites it', async () => {
