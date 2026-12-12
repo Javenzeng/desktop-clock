@@ -35,7 +35,8 @@ describe('main shell structure', () => {
   it('uses the precision instrument visual contract', () => {
     expect(cssSource).toContain('--orbit-color:');
     expect(cssRule('.time-display')).toContain("'Bahnschrift'");
-    expect(cssSource).toContain('.nav-item.active::before');
+    expect(cssSource).not.toContain('.nav-item.active::before');
+    expect(appSource).toContain('aria-current');
     expect(appSource).not.toContain('className="app-title-meta"');
   });
 

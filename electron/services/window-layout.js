@@ -1,4 +1,6 @@
-export const DIAL_SIZE = 118;
+import DIAL_SIZES from './dial-sizes.json' with { type: 'json' };
+
+export const DIAL_SIZE = DIAL_SIZES.standard;
 export const PANEL_WIDTH = 340;
 export const PANEL_HEIGHT = 520;
 export const DOCK_MARGIN = 12;
@@ -8,10 +10,10 @@ export const FULL_MIN_HEIGHT = 560;
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
-export function getDockSize(workArea, mode) {
+export function getDockSize(workArea, mode, dialSize = 'standard', panelHeight = PANEL_HEIGHT) {
   return {
-    width: mode === 'panel' ? Math.min(PANEL_WIDTH, workArea.width - (DOCK_MARGIN * 2)) : DIAL_SIZE,
-    height: mode === 'panel' ? Math.min(PANEL_HEIGHT, workArea.height - (DOCK_MARGIN * 2)) : DIAL_SIZE,
+    width: mode === 'panel' ? Math.min(PANEL_WIDTH, workArea.width - (DOCK_MARGIN * 2)) : DIAL_SIZES[dialSize],
+    height: mode === 'panel' ? Math.min(panelHeight, PANEL_HEIGHT, workArea.height - (DOCK_MARGIN * 2)) : DIAL_SIZES[dialSize],
   };
 }
 
@@ -26,8 +28,8 @@ function isValidPlacement(placement) {
     && placement.yRatio <= 1;
 }
 
-export function getDockBounds(workArea, side, mode, currentBounds = null, placement = null) {
-  const { width, height } = getDockSize(workArea, mode);
+export function getDockBounds(workArea, side, mode, currentBounds = null, placement = null, dialSize = 'standard', panelHeight) {
+  const { width, height } = getDockSize(workArea, mode, dialSize, panelHeight);
 
   if (isValidPlacement(placement)) {
     const availableWidth = Math.max(0, workArea.width - width);
@@ -53,6 +55,16 @@ export function getDockBounds(workArea, side, mode, currentBounds = null, placem
     workArea.y + workArea.height - height - DOCK_MARGIN,
   );
   return { x: Math.round(x), y, width: Math.round(width), height: Math.round(height) };
+}
+
+// Always derive dimensions from the display and selected mode. Windows can round
+// getBounds() at fractional scale, so a previously read size is unsuitable here.
+export function getDockDragBounds(origin, startCursor, cursor, workArea, mode, dialSize, panelHeight) {
+  return {
+    x: Math.round(origin.x + cursor.x - startCursor.x),
+    y: Math.round(origin.y + cursor.y - startCursor.y),
+    ...getDockSize(workArea, mode, dialSize, panelHeight),
+  };
 }
 
 export function snapDockBounds(bounds, workArea, threshold = DOCK_SNAP_THRESHOLD) {
@@ -88,16 +100,5 @@ export function keepBoundsVisible(bounds, workArea) {
     y: clamp(bounds.y, workArea.y, workArea.y + workArea.height - height),
     width,
     height,
-  };
-}
-
-export function interpolateBounds(from, to, progress) {
-  const eased = 1 - Math.pow(1 - clamp(progress, 0, 1), 3);
-  const mix = (start, end) => Math.round(start + ((end - start) * eased));
-  return {
-    x: mix(from.x, to.x),
-    y: mix(from.y, to.y),
-    width: mix(from.width, to.width),
-    height: mix(from.height, to.height),
   };
 }

@@ -2,9 +2,9 @@
 
 **WhenDeck — Now. Next. Remaining.**
 
-A quiet, privacy-first Windows time control surface for world clocks, alarms, countdowns, and a floating two-stage Dock.
+A quiet, privacy-first Windows time control surface for world clocks, alarms, countdowns, and a floating clock that tucks into the screen edge.
 
-**Current stable release: v1.4.0**
+**Source on main · v1.6.0** | [Latest packaged release · v1.4.0](https://github.com/Javenzeng/desktop-clock/releases/tag/v1.4.0)
 
 WhenDeck is designed to stay quietly useful on the desktop all day: no account, no cloud dependency, and no telemetry by default.
 
@@ -15,7 +15,7 @@ WhenDeck is designed to stay quietly useful on the desktop all day: no account, 
 - World clocks
 - Alarms with Windows notifications
 - Countdown timer with Windows notifications
-- Floating two-stage Dock: compact dial + expanded panel
+- Floating dial, pinnable panel and automatic edge hiding
 - System tray controls
 - Light / dark / system themes
 - Local settings and state persistence
@@ -25,10 +25,10 @@ WhenDeck is designed to stay quietly useful on the desktop all day: no account, 
 
 ## Download
 
-Download either artifact from the GitHub **Releases** page:
+Choose a download from the [v1.4.0 release](https://github.com/Javenzeng/desktop-clock/releases/tag/v1.4.0):
 
-- `WhenDeck-1.4.0.exe` — portable Windows executable
-- `WhenDeck-Setup-1.4.0.exe` — Windows installer
+- `WhenDeck-1.4.0.exe` — run directly to try WhenDeck without installing it
+- `WhenDeck-Setup-1.4.0.exe` — install WhenDeck on this PC or upgrade an existing installation
 
 The v1.4.0 executables are currently **unsigned**. Windows may display a SmartScreen warning.
 
@@ -40,6 +40,10 @@ Verify the files before running them:
 ```
 
 The same checksums are published with the release as `SHA256SUMS.txt`.
+
+## First use
+
+Close the main window to return to the dial. Double-click the dial for the main window. An unpinned panel folds after 10 seconds away. A docked dial retreats after 30 seconds away. Hover or click the handle to reveal it. Right-click to hide until recalled from the tray. Click the dial to expand it, or drag to reposition it. Right-click the dial or open the panel menu to change its size. Collapse the panel to return to the dial. The Windows tray icon opens the main window.
 
 ## Upgrade continuity
 

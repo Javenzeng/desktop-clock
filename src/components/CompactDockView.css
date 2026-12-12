@@ -1,0 +1,235 @@
+.dock-window[data-edge='left'] { --dock-origin: left center; --dock-x: -6px; }
+.dock-window[data-edge='right'] { --dock-origin: right center; --dock-x: 6px; }
+.dock-window[data-edge='top'] { --dock-origin: center top; --dock-y: -6px; }
+.dock-window[data-edge='bottom'] { --dock-origin: center bottom; --dock-y: 6px; }
+
+.dock-window-edge { position: relative; }
+.dock-window-edge[data-edge='left'] .dock-edge,
+.dock-window-edge[data-edge='right'] .dock-edge { width: 8px; }
+.dock-window-edge[data-edge='top'] .dock-edge,
+.dock-window-edge[data-edge='bottom'] .dock-edge { height: 8px; }
+.dock-window-edge[data-edge='right'] .dock-edge { right: 0; }
+.dock-window-edge[data-edge='bottom'] .dock-edge { bottom: 0; }
+.dock-edge {
+  position: absolute;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 1px solid color-mix(in srgb, var(--color-text) 20%, transparent);
+  border-radius: 100px;
+  padding: 0;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container) 72%, var(--color-primary));
+  cursor: pointer;
+}
+
+.dock-edge:hover, .dock-edge:focus-visible { background: var(--color-primary); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .dock-edge, .dock-dial, .compact-dock-view {
+    transform-origin: var(--dock-origin, center);
+    animation: dock-arrive 180ms cubic-bezier(.16, .8, .32, 1);
+  }
+  .compact-dock-view { animation-duration: 200ms; }
+  .dock-folding .dock-dial { animation: dock-retreat 190ms ease-in forwards; }
+  .dock-folding .compact-dock-view { animation: dock-retreat 150ms ease-in forwards; }
+  @keyframes dock-retreat {
+    to { opacity: .2; transform: translate(calc(9 * var(--dock-x, 0px)), calc(9 * var(--dock-y, 0px))) scale(.76); }
+  }
+  .dock-edge { animation-duration: 240ms; }
+  .dock-edge, .dock-dial, .compact-dock-view button {
+    transition: color 100ms ease, background-color 100ms ease;
+  }
+}
+
+@keyframes dock-arrive {
+  from { opacity: .55; transform: translate(var(--dock-x, 0), var(--dock-y, 0)) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+
+/* The panel is one compact surface. Its intrinsic height also sizes the native window. */
+.dock-window-panel {
+  padding: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  user-select: none;
+}
+
+.compact-dock-view {
+  --panel-line: color-mix(in srgb, var(--color-text) 9%, transparent);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  padding: 8px 14px 12px;
+  color: var(--color-text);
+  background: var(--md-sys-color-surface);
+  border: 1px solid color-mix(in srgb, var(--color-text) 24%, transparent);
+  border-radius: 17px;
+  cursor: grab;
+}
+
+.compact-dock-view button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.compact-dock-view button:focus-visible,
+.compact-clock-list:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.dock-window:not([data-keyboard='true']) .compact-dock-view button:focus-visible {
+  outline: none;
+}
+
+.compact-dock-view button:hover {
+  background-color: var(--md-state-hover);
+}
+
+.compact-toolbar, .compact-place, .compact-toolbar-actions,
+.compact-time-group, .compact-task-detail, .compact-agenda-alarm,
+.compact-shortcut, .compact-section-heading {
+  display: flex;
+  align-items: center;
+}
+
+.compact-toolbar {
+  min-width: 0;
+  justify-content: space-between;
+  gap: 8px;
+  touch-action: none;
+}
+
+.compact-place {
+  min-width: 0;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--color-primary);
+}
+
+.compact-place strong, .compact-city-name, .compact-primary-note {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.compact-dock-view svg { flex: none; }
+.compact-toolbar-actions { flex: none; gap: 2px; }
+.compact-toolbar-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 4px;
+  border-radius: 7px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.compact-toolbar-actions button[aria-pressed='true'] {
+  color: var(--md-sys-color-on-primary-container);
+  background-color: var(--md-sys-color-primary-container);
+}
+
+.compact-toolbar-actions button:active {
+  background-color: color-mix(in srgb, var(--color-primary) 22%, transparent);
+}
+
+.compact-dock-view .compact-local-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0 6px;
+  border-radius: 6px;
+  text-align: start;
+  cursor: grab;
+  touch-action: none;
+}
+
+.compact-dock-view .compact-local-card:hover { background: transparent; color: var(--md-sys-color-primary); }
+.compact-local-card:active { cursor: grabbing; }
+.compact-time-group { min-width: 0; gap: 3px; align-items: baseline; }
+.compact-local-time {
+  font-size: 54px;
+  line-height: 1.04;
+  letter-spacing: -0.052em;
+  font-weight: 620;
+}
+
+.compact-time-group small { font-size: 11px; font-weight: 600; }
+.compact-calendar { display: grid; gap: 1px; text-align: end; line-height: 1.35; }
+.compact-calendar b { font-size: 14px; font-weight: 600; }
+.compact-calendar span, .compact-primary-note { color: var(--color-text-muted); font-size: 12px; }
+.compact-primary-note { margin: 0 0 3px; }
+
+.compact-agenda {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--md-sys-color-surface-container);
+}
+
+.compact-agenda > :nth-child(2) { border-inline-start: 1px solid var(--panel-line); }
+.compact-agenda.has-task { grid-template-columns: minmax(0, 1fr); }
+.compact-agenda.has-task > :nth-child(2) { border-inline-start: 0; border-top: 1px solid var(--panel-line); }
+.compact-shortcut, .compact-agenda-alarm, .compact-active-task { min-height: 36px; }
+.compact-dock-view .compact-shortcut, .compact-dock-view .compact-agenda-alarm,
+.compact-dock-view .compact-task-detail { gap: 7px; padding: 7px 10px; text-align: start; font-size: 13px; }
+.compact-shortcut span { flex: 1; }
+.compact-shortcut svg:last-child, .compact-agenda-alarm svg:last-child { margin-left: auto; color: var(--color-text-muted); }
+.compact-shortcut svg:first-child, .compact-task-detail svg, .compact-agenda-alarm svg:first-child { color: var(--color-primary); }
+.compact-active-task { display: flex; align-items: center; gap: 6px; padding-right: 6px; }
+.compact-task-detail { min-width: 0; flex: 1; align-self: stretch; }
+.compact-task-detail strong { margin-left: auto; font-size: 16px; font-weight: 600; }
+.compact-dock-view .compact-task-control { padding: 5px 8px; border-radius: 6px; background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); font-size: 12px; font-weight: 600; }
+.compact-agenda-alarm span { min-width: 0; }
+.compact-agenda-alarm strong, .compact-agenda-alarm small { display: block; }
+.compact-agenda-alarm strong { font-size: 13px; overflow-wrap: anywhere; }
+.compact-agenda-alarm small { font-size: 11px; color: var(--color-text-muted); }
+.compact-error { color: var(--color-danger); font-size: 12px; }
+
+.compact-section { min-width: 0; margin-top: 8px; }
+.compact-dock-view .compact-section-heading {
+  width: 100%;
+  min-height: 27px;
+  gap: 6px;
+  padding: 0 3px;
+  border-radius: 5px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.compact-section-heading b { margin-left: auto; font-weight: 550; font-variant-numeric: tabular-nums; }
+.compact-clock-list {
+  max-height: 144px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--md-sys-color-outline-variant) transparent;
+  border-radius: 4px;
+}
+
+.compact-dock-view .compact-clock-row {
+  width: 100%;
+  height: 36px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content max-content;
+  align-items: center;
+  gap: 11px;
+  padding: 0 3px;
+  border-top: 1px solid var(--panel-line);
+  text-align: start;
+}
+
+.compact-city-name { font-size: 13px; font-weight: 570; }
+.compact-zone { font-size: 10.5px; color: var(--color-text-muted); }
+.compact-clock-time { min-width: 48px; text-align: end; font-size: 17px; font-weight: 610; }

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
+import { useI18n } from '../../i18n';
 import './Dialog.css';
 
 interface DialogProps {
@@ -12,6 +13,7 @@ interface DialogProps {
 export function Dialog({ isOpen, onClose, title, children }: DialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const { t } = useI18n();
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -48,7 +50,7 @@ export function Dialog({ isOpen, onClose, title, children }: DialogProps) {
       <div className="dialog-content">
         <div className="dialog-header">
           <h2 id={titleId} className="dialog-title">{title}</h2>
-          <button type="button" className="dialog-close" onClick={onClose} aria-label="Close dialog">
+          <button type="button" className="dialog-close" onClick={onClose} aria-label={t('app.closeDialog')}>
             &times;
           </button>
         </div>

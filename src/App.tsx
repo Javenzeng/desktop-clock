@@ -5,7 +5,7 @@ import {
   Globe,
   PanelLeftClose,
   PanelLeftOpen,
-  PanelRightClose,
+  Clock3,
   Settings as SettingsIcon,
   Timer,
 } from 'lucide-react';
@@ -20,7 +20,10 @@ import { bindAppearance } from './appearance';
 import { setLocale, useI18n } from './i18n';
 
 function MainApp() {
-  const [activeTab, setActiveTab] = useState<AppTab>('world');
+  const [activeTab, setActiveTab] = useState<AppTab>(() => {
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    return tab === 'alarm' || tab === 'countdown' || tab === 'settings' ? tab : 'world';
+  });
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isSidebarSaving, setIsSidebarSaving] = useState(false);
   const { t } = useI18n();
@@ -60,15 +63,10 @@ function MainApp() {
         console.error(`Failed to play alarm sound for ${alarm.id}`, error);
       }
     });
-    const handleVisibility = () => document.documentElement.classList.toggle('window-hidden', document.hidden);
-    handleVisibility();
-    document.addEventListener('visibilitychange', handleVisibility);
-
     return () => {
       unsubscribeOpenTab();
       unsubscribeStore();
       unsubscribeAlarm();
-      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, []);
 
@@ -92,8 +90,6 @@ function MainApp() {
   return (
     <div className="app-container main-app-shell">
       <div className="main-window-frame">
-        <div className="ambient-orb ambient-orb-one" aria-hidden="true" />
-        <div className="ambient-orb ambient-orb-two" aria-hidden="true" />
         <header className="title-bar drag">
           <div className="title-bar-left">
             <BrandIcon className="brand-mark-title" />
@@ -102,12 +98,12 @@ function MainApp() {
           <div className="title-bar-actions no-drag">
             <button
               type="button"
-              className="title-action-button"
+              className="title-action-button title-dock-button"
               onClick={() => void window.desktop.window.enterDock()}
               aria-label={t('app.dock')}
               title={t('app.dock')}
             >
-              <PanelRightClose size={17} />
+              <Clock3 size={16} /><span>{t('app.dock')}</span>
             </button>
             <button
               type="button"
@@ -123,16 +119,16 @@ function MainApp() {
 
         <div className="app-workspace">
           <nav className={`sidebar no-drag${sidebarCollapsed ? ' collapsed' : ''}`}>
-            <button type="button" className={`nav-item ${activeTab === 'world' ? 'active' : ''}`} onClick={() => setActiveTab('world')} aria-label={t('nav.world')} title={t('nav.world')}>
+            <button type="button" className={`nav-item ${activeTab === 'world' ? 'active' : ''}`} aria-current={activeTab === 'world' ? 'page' : undefined} onClick={() => setActiveTab('world')} aria-label={t('nav.world')} title={t('nav.world')}>
               <Globe size={20} /> <span className="nav-label">{t('nav.world')}</span>
             </button>
-            <button type="button" className={`nav-item ${activeTab === 'countdown' ? 'active' : ''}`} onClick={() => setActiveTab('countdown')} aria-label={t('nav.countdown')} title={t('nav.countdown')}>
+            <button type="button" className={`nav-item ${activeTab === 'countdown' ? 'active' : ''}`} aria-current={activeTab === 'countdown' ? 'page' : undefined} onClick={() => setActiveTab('countdown')} aria-label={t('nav.countdown')} title={t('nav.countdown')}>
               <Timer size={20} /> <span className="nav-label">{t('nav.countdown')}</span>
             </button>
-            <button type="button" className={`nav-item ${activeTab === 'alarm' ? 'active' : ''}`} onClick={() => setActiveTab('alarm')} aria-label={t('nav.alarm')} title={t('nav.alarm')}>
+            <button type="button" className={`nav-item ${activeTab === 'alarm' ? 'active' : ''}`} aria-current={activeTab === 'alarm' ? 'page' : undefined} onClick={() => setActiveTab('alarm')} aria-label={t('nav.alarm')} title={t('nav.alarm')}>
               <Bell size={20} /> <span className="nav-label">{t('nav.alarm')}</span>
             </button>
-            <button type="button" className={`nav-item ${activeTab === 'settings' ? 'active' : ''}`} onClick={() => setActiveTab('settings')} aria-label={t('nav.settings')} title={t('nav.settings')}>
+            <button type="button" className={`nav-item ${activeTab === 'settings' ? 'active' : ''}`} aria-current={activeTab === 'settings' ? 'page' : undefined} onClick={() => setActiveTab('settings')} aria-label={t('nav.settings')} title={t('nav.settings')}>
               <SettingsIcon size={20} /> <span className="nav-label">{t('nav.settings')}</span>
             </button>
             <div className="sidebar-footer">
@@ -164,11 +160,15 @@ function MainApp() {
 export default function App() {
   useEffect(() => {
     let cleanupAppearance: () => void = () => {};
+    let boundTheme: string | undefined;
     const applyTheme = async () => {
       const settings = await window.desktop.store.get('settings');
+      const theme = settings?.theme || 'system';
+      if (boundTheme === theme) return;
+      boundTheme = theme;
       cleanupAppearance();
       cleanupAppearance = bindAppearance(
-        settings?.theme || 'system',
+        theme,
         resolvedTheme => window.desktop.window.setTheme(resolvedTheme),
       );
     };

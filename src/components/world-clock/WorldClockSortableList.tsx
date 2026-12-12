@@ -20,6 +20,9 @@ interface ClockPresentation {
 }
 
 interface SortableLabels {
+  dialSelected: string;
+  setDial: string;
+  useLocal: string;
   addNote: string;
   editNote: string;
   delete: string;
@@ -32,6 +35,8 @@ interface SortableLabels {
 
 interface WorldClockSortableListProps {
   clocks: WorldClockData[];
+  dialClockId: string | null;
+  onDialChange: (id: string | null) => void;
   disabled: boolean;
   labels: SortableLabels;
   present: (clock: WorldClockData) => ClockPresentation;
@@ -68,6 +73,8 @@ const MAX_EDGE_SCROLL_PX = 14;
 
 export function WorldClockSortableList({
   clocks,
+  dialClockId,
+  onDialChange,
   disabled,
   labels,
   present,
@@ -385,7 +392,11 @@ export function WorldClockSortableList({
         {...presentation}
         addNoteLabel={labels.addNote}
         editNoteLabel={labels.editNote}
-        deleteLabel={labels.delete}
+        deleteLabel={`${labels.delete} ${presentation.displayName}${clock.note ? ' · ' + clock.note : ''}`}
+        selectedForDial={clock.id === dialClockId}
+        dialLabel={clock.id === dialClockId ? labels.dialSelected : labels.setDial}
+        dialAction={clock.id === dialClockId ? labels.useLocal : `${labels.setDial} · ${presentation.displayName}`}
+        onDialChange={() => onDialChange(clock.id === dialClockId ? null : clock.id)}
         reorderLabel={labels.reorder(presentation.displayName)}
         disabled={disabled || overlay}
         dragging={overlay}

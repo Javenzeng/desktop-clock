@@ -5,7 +5,6 @@ import {
   PANEL_WIDTH,
   createDockPlacement,
   getDockBounds,
-  interpolateBounds,
   keepBoundsVisible,
   snapDockBounds,
 } from './window-layout.js';
@@ -31,6 +30,15 @@ describe('window layout', () => {
     expect(dial.y).toBe(Math.round((workArea.height - DIAL_SIZE) * 0.75));
     expect(panel.x).toBe(Math.round((workArea.width - PANEL_WIDTH) * 0.25));
     expect(panel.y).toBe(Math.round((workArea.height - PANEL_HEIGHT) * 0.75));
+  });
+
+  it('fits panel content at the saved bottom edge and caps taller content to the display', () => {
+    const placement = { displayId: '7', xRatio: 1, yRatio: 1 };
+    const panel = getDockBounds(workArea, 'right', 'panel', null, placement, 'standard', 248);
+    expect(panel).toMatchObject({ y: workArea.height - 248, height: 248 });
+    const shortArea = { ...workArea, height: 410 };
+    const short = getDockBounds(shortArea, 'right', 'panel', null, placement, 'large', 640);
+    expect(short).toMatchObject({ y: 24, height: 386 });
   });
 
   it('snaps close edges without forcing a floating position to an edge', () => {
@@ -64,16 +72,4 @@ describe('window layout', () => {
     });
   });
 
-  it('interpolates bounds with an ease-out curve', () => {
-    expect(interpolateBounds(
-      { x: 0, y: 0, width: 100, height: 100 },
-      { x: 100, y: 100, width: 200, height: 200 },
-      1,
-    )).toEqual({ x: 100, y: 100, width: 200, height: 200 });
-    expect(interpolateBounds(
-      { x: 0, y: 0, width: 100, height: 100 },
-      { x: 100, y: 100, width: 200, height: 200 },
-      0,
-    )).toEqual({ x: 0, y: 0, width: 100, height: 100 });
-  });
 });

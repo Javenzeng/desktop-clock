@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { useVisibleMinute } from './world-clock/useVisibleMinute';
 import { Plus, Trash2, BellRing } from 'lucide-react';
+import { useUndoDelete } from './ui/useUndoDelete';
 import { Button } from './ui/Button';
 import { IconButton } from './ui/IconButton';
 import { Switch } from './ui/Switch';
@@ -7,20 +9,10 @@ import { Dialog } from './ui/Dialog';
 import { TextField } from './ui/TextField';
 import { TimeField } from './ui/TimeField';
 import { Page, PageHeader, PageBody } from './ui/Page';
+import { computeNextOccurrence } from '../../electron/services/alarm-occurrence.js';
+import { formatNextAlarm } from '../features/alarms/nextAlarmText';
+import type { AlarmData as Alarm } from '../electron';
 import { useI18n } from '../i18n';
-
-interface Alarm {
-  id: string;
-  hour: number;
-  minute: number;
-  label: string;
-  enabled: boolean;
-  lastTriggeredAt?: number;
-}
-
-interface SettingsData {
-  hourCycle?: 'h12' | 'h23';
-}
 
 function createId() {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -29,24 +21,35 @@ function createId() {
 export default function AlarmView() {
   const { t, locale } = useI18n();
   const [alarms, setAlarms] = useState<Alarm[]>([]);
+  const now = useVisibleMinute(alarms.some(alarm => alarm.enabled), alarms);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [hourCycle, setHourCycle] = useState<'h12' | 'h23'>('h23');
   const [editId, setEditId] = useState<string | null>(null);
-  const [newHour, setNewHour] = useState(7);
-  const [newMinute, setNewMinute] = useState(0);
+  const [newHour, setNewHour] = useState('07');
+  const [newMinute, setNewMinute] = useState('00');
   const [newLabel, setNewLabel] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     if (!window.desktop) return;
-    void window.desktop.store.get('alarms').then(data => {
-      if (Array.isArray(data)) setAlarms(data as Alarm[]);
+    const loadAlarms = () => window.desktop.store.get('alarms').then(data => {
+      if (Array.isArray(data)) setAlarms(data);
     });
-    void window.desktop.store.get('settings').then(data => {
-      const settings = data as SettingsData | null;
+    const loadSettings = () => window.desktop.store.get('settings').then(settings => {
       if (settings?.hourCycle === 'h12' || settings?.hourCycle === 'h23') setHourCycle(settings.hourCycle);
     });
+    void loadAlarms();
+    void loadSettings();
+    const unsubscribe = window.desktop.store.onChanged(key => {
+      if (key === 'alarms') void loadAlarms();
+      if (key === 'settings') void loadSettings();
+    });
+    const unsubscribeTrigger = window.desktop.alarms.onTriggered(() => { void loadAlarms(); });
+    return () => {
+      unsubscribe();
+      unsubscribeTrigger();
+    };
   }, []);
 
   const saveAlarms = async (nextAlarms: Alarm[]) => {
@@ -57,19 +60,19 @@ export default function AlarmView() {
     try {
       const result = await window.desktop.store.set('alarms', nextAlarms);
       if (result.ok) setAlarms(nextAlarms);
-      else setErrorMsg(`Failed to save: ${result.error || 'unknown error'}`);
+      else setErrorMsg(t('alarm.saveFailed'));
       return result.ok;
     } catch (error) {
       console.error('Failed to save alarms', error);
-      setErrorMsg('Failed to save alarms');
+      setErrorMsg(t('alarm.saveFailed'));
       return false;
     }
   };
 
   const resetDialog = () => {
     setEditId(null);
-    setNewHour(7);
-    setNewMinute(0);
+    setNewHour('07');
+    setNewMinute('00');
     setNewLabel('');
     setErrorMsg('');
   };
@@ -84,8 +87,8 @@ export default function AlarmView() {
     setErrorMsg('');
     if (alarm) {
       setEditId(alarm.id);
-      setNewHour(alarm.hour);
-      setNewMinute(alarm.minute);
+      setNewHour(String(alarm.hour).padStart(2, '0'));
+      setNewMinute(String(alarm.minute).padStart(2, '0'));
       setNewLabel(alarm.label || '');
     } else {
       resetDialog();
@@ -95,20 +98,22 @@ export default function AlarmView() {
 
   const handleSave = async () => {
     if (isSaving) return;
-    if (!Number.isInteger(newHour) || newHour < 0 || newHour > 23 || !Number.isInteger(newMinute) || newMinute < 0 || newMinute > 59) {
-      setErrorMsg('Invalid time');
+    const hour = Number(newHour);
+    const minute = Number(newMinute);
+    if (!newHour || !newMinute || !Number.isInteger(hour) || hour < 0 || hour > 23 || !Number.isInteger(minute) || minute < 0 || minute > 59) {
+      setErrorMsg(t('alarm.invalidTime'));
       return;
     }
 
     const label = newLabel.trim();
     if (label.length > 100) {
-      setErrorMsg('Label is too long');
+      setErrorMsg(t('alarm.longLabel'));
       return;
     }
 
     const nextAlarms = editId
-      ? alarms.map(alarm => alarm.id === editId ? { ...alarm, hour: newHour, minute: newMinute, label } : alarm)
-      : [...alarms, { id: createId(), hour: newHour, minute: newMinute, label, enabled: true }];
+      ? alarms.map(alarm => alarm.id === editId ? { ...alarm, hour, minute, label } : alarm)
+      : [...alarms, { id: createId(), hour, minute, label, enabled: true }];
 
     setIsSaving(true);
     try {
@@ -122,11 +127,14 @@ export default function AlarmView() {
     }
   };
 
-  const handleDelete = async (id: string) => {
+  const deletion = useUndoDelete(alarms, saveAlarms);
+
+  const handleDeleteAction = async (action: () => Promise<void>) => {
     if (isSaving) return;
+    setErrorMsg('');
     setIsSaving(true);
     try {
-      await saveAlarms(alarms.filter(alarm => alarm.id !== id));
+      await action();
     } finally {
       setIsSaving(false);
     }
@@ -142,18 +150,14 @@ export default function AlarmView() {
     }
   };
 
-  const formatTime = (hour: number, minute: number) => {
-    const date = new Date();
-    date.setHours(hour, minute, 0, 0);
-    return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle }).format(date);
-  };
+  const timeFormat = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle });
 
   return (
     <Page>
       <PageHeader
         title={t('alarm.title')}
-        description={t('alarm.description')}
-        actions={
+        description={t('alarm.dailyLocal')}
+        actions={alarms.length > 0 &&
           <Button onClick={() => handleOpenDialog()} variant="primary">
             <Plus size={16} /> {t('alarm.addAlarm')}
           </Button>
@@ -161,9 +165,17 @@ export default function AlarmView() {
       />
 
       <PageBody>
+        {deletion.deleted && (
+          <div className="undo-notice">
+            <span role="status">{t('alarm.deleted')}</span>
+            <Button variant="secondary" disabled={isSaving} onClick={() => void handleDeleteAction(deletion.undo)}>
+              {t('actions.undo')}
+            </Button>
+          </div>
+        )}
         {errorMsg && !isAddOpen && <div className="text-sm text-danger" role="alert" style={{ marginBottom: 12 }}>{errorMsg}</div>}
         {alarms.length === 0 ? (
-          <div className="empty-state alarm-empty-state">
+          <div className="empty-state">
             <div className="alarm-orbit-empty" aria-hidden="true">
               <BellRing size={30} />
             </div>
@@ -177,23 +189,34 @@ export default function AlarmView() {
           </div>
         ) : (
           <div className="alarm-list">
-            {alarms.map(alarm => (
+            {alarms.map(alarm => {
+              const date = new Date(now);
+              date.setHours(alarm.hour, alarm.minute, 0, 0);
+              const parts = timeFormat.formatToParts(date);
+              const label = timeFormat.format(date);
+              return (
               <div key={alarm.id} className={`alarm-row${alarm.enabled ? '' : ' is-disabled'}`}>
                 <button
                   type="button"
                   className="alarm-main"
                   onClick={() => handleOpenDialog(alarm)}
                 >
-                  <div className="alarm-time time-display">{formatTime(alarm.hour, alarm.minute)}</div>
-                  <div className="alarm-label">
-                    {alarm.label || t('alarm.title')}
+                  <div className="alarm-time time-display">
+                    {parts.map((part, index) => part.type === 'dayPeriod'
+                      ? <small key={index}>{part.value}</small> : part.value)}
+                  </div>
+                  <div className="alarm-details">
+                    <div className="alarm-label">{alarm.label || t('alarm.title')}</div>
+                    <span className="text-sm text-muted">{alarm.enabled
+                      ? `${t('alarm.next')} · ${formatNextAlarm(computeNextOccurrence(alarm, now).timeMs, now, locale, hourCycle)}`
+                      : t('alarm.off')}</span>
                   </div>
                 </button>
                 <div className="alarm-actions">
                   <IconButton
-                    onClick={() => void handleDelete(alarm.id)}
+                    onClick={() => void handleDeleteAction(() => deletion.remove(alarm.id))}
                     variant="ghost"
-                    aria-label={t('alarm.delete')}
+                    aria-label={`${t('alarm.delete')} ${alarm.label || t('alarm.title')} · ${label}`}
                     disabled={isSaving}
                   >
                     <Trash2 size={16} />
@@ -202,18 +225,19 @@ export default function AlarmView() {
                     checked={alarm.enabled}
                     onCheckedChange={checked => void toggleAlarm(alarm.id, checked)}
                     disabled={isSaving}
-                    aria-label={`${t('alarm.title')} ${formatTime(alarm.hour, alarm.minute)}`}
+                    aria-label={`${alarm.label || t('alarm.title')} · ${label}`}
                   />
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
         <Dialog isOpen={isAddOpen} onClose={closeDialog} title={editId ? t('alarm.edit') : t('alarm.addAlarm')}>
           <div className="flex-col gap-4">
             <TimeField
-              label={t('alarm.time')}
+              label={`${t('alarm.time')} · ${t('alarm.dailyLocal')}`}
               hour={newHour}
               minute={newMinute}
               onChange={(hour, minute) => { setNewHour(hour); setNewMinute(minute); setErrorMsg(''); }}

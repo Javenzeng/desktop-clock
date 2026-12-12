@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.6.0 — Desktop interactions
+
+- Close to the dial, double-click to reopen the main window, or hide explicitly from the context menu.
+- Pin a panel to keep it open. Otherwise it folds after 10 seconds away. An attached dial retreats after 30 seconds.
+- Simplified navigation and stopped hidden clock views from refreshing.
+
+## 1.5.2 — Windows startup
+
+- Added the option to start WhenDeck on Windows sign-in.
+
+## 1.5.1 — Floating clock and desktop layout
+
+- Preview a dial size at its desktop location from Settings. The dial uses a single clock face.
+- The panel fits its contents, pairs city and date with the time, and lets you scroll through every city.
+- More compact settings, clock and alarm rows; fewer decorative rings and duplicate actions.
+
+## 1.5.0 — Desktop interaction update
+
+- Move and collapse the floating clock in place, change the dial size and choose its city independently of list order.
+- Read daily alarms in local time, including their next occurrence. Undo accidental alarm and city deletions.
+- Set custom countdown durations and pause or resume from either window.
+- Improved keyboard navigation, Chinese and English accessible names, and explicit preference choices.
+
 ## 1.4.0 — 2026-09-01
 
 Resident-quality and cleanup release.

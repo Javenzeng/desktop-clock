@@ -1,5 +1,5 @@
 import type { KeyboardEvent, PointerEvent } from 'react';
-import { GripVertical, MessageSquareText, Pencil, Trash2 } from 'lucide-react';
+import { Check, Clock3, GripVertical, MessageSquareText, Pencil, Trash2 } from 'lucide-react';
 import type { WorldClockData } from '../../electron';
 import { IconButton } from '../ui/IconButton';
 import type { WorldClockTimePresentation } from '../../features/world-clock/timePresentation';
@@ -14,6 +14,10 @@ interface WorldClockCardProps {
   addNoteLabel: string;
   editNoteLabel: string;
   deleteLabel: string;
+  selectedForDial: boolean;
+  dialLabel: string;
+  dialAction: string;
+  onDialChange: () => void;
   reorderLabel: string;
   disabled: boolean;
   dragging: boolean;
@@ -34,6 +38,10 @@ export function WorldClockCard({
   addNoteLabel,
   editNoteLabel,
   deleteLabel,
+  selectedForDial,
+  dialLabel,
+  dialAction,
+  onDialChange,
   reorderLabel,
   disabled,
   dragging,
@@ -62,18 +70,20 @@ export function WorldClockCard({
         <GripVertical size={20} />
       </button>
       <div className="world-clock-info">
-        <span className="text-lg font-medium world-clock-name">{displayName}</span>
+        <div className="world-clock-city">
+          <span className="text-lg font-medium world-clock-name">{displayName}</span>
+          <button className="dial-city-choice" type="button" aria-pressed={selectedForDial}
+            aria-label={dialAction} title={dialAction} onClick={onDialChange} disabled={disabled}>
+            {selectedForDial ? <Check size={13} /> : <Clock3 size={13} />} {dialLabel}
+          </button>
+        </div>
         <span className="text-sm text-muted world-clock-meta">{metadata}</span>
-        <button
-          type="button"
-          className={`world-clock-note-editor${clock.note ? '' : ' is-empty'}`}
-          onClick={onEdit}
-          disabled={disabled}
-          title={clock.note || addNoteLabel}
-        >
-          {clock.note ? <MessageSquareText size={14} /> : <Pencil size={14} />}
-          <span>{clock.note || addNoteLabel}</span>
-        </button>
+        {clock.note && (
+          <button type="button" className="world-clock-note-editor" onClick={onEdit} disabled={disabled}
+            aria-label={editNoteLabel + ' · ' + clock.note} title={clock.note}>
+            <MessageSquareText size={14} /><span>{clock.note}</span>
+          </button>
+        )}
       </div>
       <div className="world-clock-time-stack">
         <div className="world-clock-time time-display">
@@ -86,16 +96,12 @@ export function WorldClockCard({
         </div>
       </div>
       <div className="world-clock-actions">
-        <IconButton
-          onClick={onEdit}
-          variant="ghost"
-          size="sm"
-          aria-label={editNoteLabel}
-          title={editNoteLabel}
-          disabled={disabled}
-        >
-          <Pencil size={15} />
-        </IconButton>
+        {!clock.note && (
+          <IconButton onClick={onEdit} variant="ghost" size="sm" disabled={disabled}
+            aria-label={addNoteLabel + ' · ' + displayName} title={addNoteLabel}>
+            <Pencil size={15} />
+          </IconButton>
+        )}
         <IconButton
           onClick={onDelete}
           variant="ghost"

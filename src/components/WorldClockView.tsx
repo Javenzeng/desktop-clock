@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useVisibleMinute } from './world-clock/useVisibleMinute';
 import { Globe2, Plus } from 'lucide-react';
+import { useUndoDelete } from './ui/useUndoDelete';
 import { Button } from './ui/Button';
 import { Dialog } from './ui/Dialog';
 import { LocationPicker } from './ui/LocationPicker';
@@ -17,8 +19,14 @@ import type { WorldClockData } from '../electron';
 import { formatWorldClockTime } from '../features/world-clock/timePresentation';
 import { getTimeRelationship } from '../features/world-clock/timeRelationship';
 
-interface SettingsData {
-  hourCycle?: 'h12' | 'h23';
+// The built-in city directory is immutable and has only two locales.
+const directories = new Map<string, WorldLocationOption[]>();
+function getDirectory(locale: string) {
+  const existing = directories.get(locale);
+  if (existing) return existing;
+  const options = buildWorldLocationOptions(locale);
+  directories.set(locale, options);
+  return options;
 }
 
 function createId() {
@@ -27,6 +35,7 @@ function createId() {
 
 export default function WorldClockView() {
   const { t, locale } = useI18n();
+  const [dialClockId, setDialClockId] = useState<string | null>(null);
   const [clocks, setClocks] = useState<WorldClockData[]>([]);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [locationQuery, setLocationQuery] = useState('');
@@ -34,12 +43,12 @@ export default function WorldClockView() {
   const [newNote, setNewNote] = useState('');
   const [editingClock, setEditingClock] = useState<WorldClockData | null>(null);
   const [editNote, setEditNote] = useState('');
-  const [currentTime, setCurrentTime] = useState(new Date());
+  const currentTime = useVisibleMinute(clocks.length > 0, clocks);
   const [hourCycle, setHourCycle] = useState<'h12' | 'h23'>('h23');
   const [errorMsg, setErrorMsg] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
-  const locationOptions = useMemo(() => buildWorldLocationOptions(locale), [locale]);
+  const locationOptions = getDirectory(locale);
   const selectedLocation = useMemo(
     () => locationOptions.find(option => option.id === selectedLocationId),
     [locationOptions, selectedLocationId],
@@ -51,7 +60,8 @@ export default function WorldClockView() {
       if (Array.isArray(data)) setClocks(data);
     });
     const loadSettings = () => window.desktop.store.get('settings').then(data => {
-      const settings = data as SettingsData | null;
+      const settings = data;
+      setDialClockId(settings?.dialClockId ?? null);
       if (settings?.hourCycle === 'h12' || settings?.hourCycle === 'h23') setHourCycle(settings.hourCycle);
     });
     void loadClocks();
@@ -60,11 +70,6 @@ export default function WorldClockView() {
       if (key === 'worldClocks') void loadClocks();
       if (key === 'settings') void loadSettings();
     });
-  }, []);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setCurrentTime(new Date()), 1000);
-    return () => window.clearInterval(timer);
   }, []);
 
   const saveClocks = async (nextClocks: WorldClockData[]) => {
@@ -81,6 +86,23 @@ export default function WorldClockView() {
       console.error('Failed to save world clocks', error);
       setErrorMsg(t('worldClock.saveFailed'));
       return false;
+    }
+  };
+
+  const deletion = useUndoDelete(clocks, saveClocks);
+
+  const selectDialClock = async (id: string | null) => {
+    if (isSaving) return;
+    setIsSaving(true);
+    setErrorMsg('');
+    try {
+      const result = await window.desktop.store.patch('settings', { dialClockId: id });
+      if (result.ok) setDialClockId(id);
+      else setErrorMsg(t('worldClock.saveFailed'));
+    } catch {
+      setErrorMsg(t('worldClock.saveFailed'));
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -136,6 +158,10 @@ export default function WorldClockView() {
     const saved = await saveClocks([...clocks, newClock]);
     setIsSaving(false);
     if (!saved) return;
+    const removed = deletion.deleted?.item;
+    if (removed?.timezone === newClock.timezone && removed.name === newClock.name && removed.note === newClock.note) {
+      deletion.dismiss();
+    }
     setIsAddOpen(false);
     resetAddDialog();
   };
@@ -170,11 +196,12 @@ export default function WorldClockView() {
     setErrorMsg('');
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDeleteAction = async (action: () => Promise<void>) => {
     if (isSaving) return;
+    setErrorMsg('');
     setIsSaving(true);
     try {
-      await saveClocks(clocks.filter(clock => clock.id !== id));
+      await action();
     } finally {
       setIsSaving(false);
     }
@@ -205,49 +232,93 @@ export default function WorldClockView() {
     }
   };
 
-  const formatDate = (date: Date, timezone: string) => {
-    try {
-      return new Intl.DateTimeFormat(locale, {
-        timeZone: timezone,
-        month: 'short',
-        day: 'numeric',
-      }).format(date);
-    } catch {
-      return '';
-    }
-  };
+  const present = useMemo(() => {
+    const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const formatDate = (date: Date, timezone: string) => {
+      try {
+        return new Intl.DateTimeFormat(locale, {
+          timeZone: timezone,
+          month: 'short',
+          day: 'numeric',
+        }).format(date);
+      } catch {
+        return '';
+      }
+    };
+    const describe = (clock: WorldClockData) => {
+      const location = findWorldLocation(locationOptions, clock.timezone, clock.name);
+      const displayName = location?.city || clock.name;
+      const metadata = [
+        formatDate(currentTime, clock.timezone),
+        location?.country,
+        formatTimezoneOffset(clock.timezone, locale, currentTime),
+      ].filter(Boolean).join(' • ');
+      return {
+        displayName,
+        metadata,
+        time: formatWorldClockTime(currentTime, clock.timezone, locale, hourCycle),
+        relationship: getTimeRelationship(currentTime, clock.timezone, locale, localZone),
+      };
+    };
+
+    // Drag previews and text edits share the same readings for this minute.
+    const readings = new WeakMap<WorldClockData, ReturnType<typeof describe>>();
+    return (clock: WorldClockData) => {
+      const cached = readings.get(clock);
+      if (cached) return cached;
+      const reading = describe(clock);
+      readings.set(clock, reading);
+      return reading;
+    };
+  }, [currentTime, locationOptions, locale, hourCycle]);
+
+  const dialClock = clocks.find(clock => clock.id === dialClockId);
+  const dialCity = dialClock && (findWorldLocation(locationOptions, dialClock.timezone, dialClock.name)?.city || dialClock.name);
 
   return (
     <Page>
       <PageHeader
         title={t('worldClock.title')}
-        description={t('worldClock.description')}
-        actions={
+        description={`${t('worldClock.dialSource')} · ${dialCity || t('compact.localTime')}`}
+        actions={clocks.length > 0 &&
           <Button onClick={() => { resetAddDialog(); setIsAddOpen(true); }} variant="primary">
             <Plus size={16} /> {t('worldClock.addCity')}
           </Button>
         }
       />
       <PageBody>
+        {deletion.deleted && (
+          <div className="undo-notice">
+            <span role="status">{t('worldClock.deleted')}</span>
+            <Button variant="secondary" disabled={isSaving} onClick={() => void handleDeleteAction(deletion.undo)}>
+              {t('actions.undo')}
+            </Button>
+          </div>
+        )}
         {errorMsg && !isAddOpen && !editingClock && (
           <div className="text-sm text-danger page-error" role="alert">{errorMsg}</div>
         )}
         {clocks.length === 0 ? (
           <div className="empty-state">
-            <Globe2 size={48} opacity={0.2} />
+            <div className="world-orbit-empty" aria-hidden="true"><Globe2 size={30} /></div>
             <div className="flex-col items-center">
               <span className="text-lg font-medium">{t('worldClock.emptyTitle')}</span>
               <span className="text-sm">{t('worldClock.emptyDesc')}</span>
             </div>
-            <Button onClick={() => { resetAddDialog(); setIsAddOpen(true); }} variant="secondary">
+            <Button onClick={() => { resetAddDialog(); setIsAddOpen(true); }} variant="primary">
               {t('worldClock.addCity')}
             </Button>
           </div>
         ) : (
           <WorldClockSortableList
             clocks={clocks}
+            dialClockId={dialClockId}
+            onDialChange={id => void selectDialClock(id)}
             disabled={isSaving}
             labels={{
+              dialSelected: t('worldClock.dialSelected'),
+              setDial: t('worldClock.setDial'),
+              useLocal: t('worldClock.useLocal'),
               addNote: t('worldClock.addNote'),
               editNote: t('worldClock.editNote'),
               delete: t('worldClock.delete'),
@@ -257,23 +328,9 @@ export default function WorldClockView() {
               saved: (name, position, total) => `${name} ${t('worldClock.reorderSaved')} ${position}/${total}`,
               cancelled: t('worldClock.reorderCancelled'),
             }}
-            present={clock => {
-              const location = findWorldLocation(locationOptions, clock.timezone, clock.name);
-              const displayName = location?.city || clock.name;
-              const metadata = [
-                formatDate(currentTime, clock.timezone),
-                location?.country,
-                formatTimezoneOffset(clock.timezone, locale, currentTime),
-              ].filter(Boolean).join(' • ');
-              return {
-                displayName,
-                metadata,
-                time: formatWorldClockTime(currentTime, clock.timezone, locale, hourCycle),
-                relationship: getTimeRelationship(currentTime, clock.timezone, locale),
-              };
-            }}
+            present={present}
             onEdit={handleOpenNoteEditor}
-            onDelete={id => void handleDelete(id)}
+            onDelete={id => void handleDeleteAction(() => deletion.remove(id))}
             onReorder={handleReorder}
           />
         )}

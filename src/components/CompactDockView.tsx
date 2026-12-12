@@ -1,213 +1,144 @@
-import { useEffect, useMemo, useState } from 'react';
-import type { PointerEventHandler } from 'react';
-import {
-  AlarmClock,
-  ChevronRight,
-  Globe2,
-  Maximize2,
-  Pin,
-  PinOff,
-  Settings,
-  Timer,
-} from 'lucide-react';
-import type { AppSettings, AppTab, CountdownData, NextAlarmData, StoreKey, WorldClockData } from '../electron';
-import { buildWorldLocationOptions, findWorldLocation } from '../data/worldLocations';
+import { windowHidden, watchVisibility } from '../windowVisibility';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { AlarmClock, ArrowUpRight, ChevronRight, ChevronsDownUp, Ellipsis, Globe2, MapPin, Pin, Timer } from 'lucide-react';
+import type { AppSettings, NextAlarmData, WorldClockData } from '../electron';
+import { buildWorldLocationOptions, findWorldLocation, formatTimezoneOffset } from '../data/worldLocations';
+import { formatNextAlarm } from '../features/alarms/nextAlarmText';
+import { useCountdown, formatRemaining } from '../features/countdown/useCountdown';
+import { formatWorldClockTime } from '../features/world-clock/timePresentation';
 import { useI18n } from '../i18n';
+import './CompactDockView.css';
 
 interface CompactDockViewProps {
+  clocks: WorldClockData[];
+  primaryClock?: WorldClockData;
+  city?: string;
+  now: Date;
+  hourCycle: AppSettings['hourCycle'];
   pinned: boolean;
-  onPinnedChange: (pinned: boolean) => void;
-  onOpenTab: (tab: AppTab) => void;
-  onOpenSettings: () => void;
-  onDragPointerDown: PointerEventHandler<HTMLDivElement>;
-  onDragPointerMove: PointerEventHandler<HTMLDivElement>;
-  onDragPointerUp: PointerEventHandler<HTMLDivElement>;
-  onDragPointerCancel: PointerEventHandler<HTMLDivElement>;
+  onPin: () => void;
+  onMenu: () => void;
 }
 
-const DEFAULT_COUNTDOWN: CountdownData = {
-  durationMs: 0,
-  endAt: null,
-  pausedRemainingMs: 0,
-  status: 'idle',
-};
-
-function formatDuration(milliseconds: number) {
-  const totalSeconds = Math.max(0, Math.ceil(milliseconds / 1000));
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  if (hours > 0) return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-}
-
-export default function CompactDockView({ pinned, onPinnedChange, onOpenTab, onOpenSettings, onDragPointerDown, onDragPointerMove, onDragPointerUp, onDragPointerCancel }: CompactDockViewProps) {
+export default function CompactDockView({ clocks, primaryClock, city, now, hourCycle, pinned, onPin, onMenu }: CompactDockViewProps) {
   const { t, locale } = useI18n();
-  const [currentTime, setCurrentTime] = useState(new Date());
-  const [clocks, setClocks] = useState<WorldClockData[]>([]);
   const [nextAlarm, setNextAlarm] = useState<NextAlarmData | null>(null);
-  const [countdown, setCountdown] = useState<CountdownData>(DEFAULT_COUNTDOWN);
-  const [hourCycle, setHourCycle] = useState<AppSettings['hourCycle']>('h23');
+  const { state, remainingMs, perform, pending, error } = useCountdown();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const minute = Math.floor(now.getTime() / 60_000);
+  const primaryZone = useMemo(() => primaryClock?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone, [primaryClock?.timezone]);
+  const options = useMemo(() => buildWorldLocationOptions(locale), [locale]);
+  const readings = useMemo(() => {
+    const instant = new Date(minute * 60_000);
+    const primary = formatWorldClockTime(instant, primaryZone, locale, hourCycle);
+    const date = new Intl.DateTimeFormat(locale, { timeZone: primaryZone, month: 'short', day: 'numeric' }).format(instant);
+    const weekday = new Intl.DateTimeFormat(locale, { timeZone: primaryZone, weekday: 'long' }).format(instant);
+    const cities = clocks.filter(clock => clock.id !== primaryClock?.id).map(clock => ({
+      id: clock.id,
+      name: findWorldLocation(options, clock.timezone, clock.name)?.city || clock.name,
+      offset: formatTimezoneOffset(clock.timezone, locale, instant),
+      time: new Intl.DateTimeFormat(locale, { timeZone: clock.timezone, hour: '2-digit', minute: '2-digit', hourCycle }).format(instant),
+    }));
+    return { primary, date, weekday, cities };
+  }, [minute, primaryZone, primaryClock?.id, clocks, options, locale, hourCycle]);
 
-  const locationOptions = useMemo(() => buildWorldLocationOptions(locale), [locale]);
-  const countdownRemaining = countdown.status === 'running' && countdown.endAt !== null
-    ? Math.max(0, countdown.endAt - currentTime.getTime())
-    : countdown.status === 'paused'
-      ? countdown.pausedRemainingMs
-      : 0;
-
-  const loadClocks = async () => {
-    const storedClocks = await window.desktop.store.get('worldClocks');
-    if (storedClocks) setClocks(storedClocks);
-  };
-
-  const loadNextAlarm = async () => {
-    setNextAlarm(await window.desktop.alarms.getNext());
-  };
-
-  const loadCountdown = async () => {
-    const storedCountdown = await window.desktop.store.get('countdown');
-    if (storedCountdown) setCountdown(storedCountdown);
-  };
-
-  const loadSettings = async () => {
-    const storedSettings = await window.desktop.store.get('settings');
-    if (storedSettings?.hourCycle) setHourCycle(storedSettings.hourCycle);
-  };
-
-  const refreshByKey = (key: StoreKey) => {
-    if (key === 'worldClocks') void loadClocks();
-    else if (key === 'alarms') void loadNextAlarm();
-    else if (key === 'countdown') void loadCountdown();
-    else if (key === 'settings') void loadSettings();
-  };
-
-  useEffect(() => {
-    void Promise.all([loadClocks(), loadNextAlarm(), loadCountdown(), loadSettings()]);
-    const unsubscribeStore = window.desktop.store.onChanged(refreshByKey);
-    const unsubscribeAlarm = window.desktop.alarms.onTriggered(() => void loadNextAlarm());
-    const timer = window.setInterval(() => setCurrentTime(new Date()), 1000);
-    return () => {
-      unsubscribeStore();
-      unsubscribeAlarm();
-      window.clearInterval(timer);
-    };
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    const observer = new ResizeObserver(() => {
+      // The outer window leaves 2 CSS px on each edge for antialiasing.
+      window.desktop.dock.setPanelHeight(panel.offsetHeight + 4);
+    });
+    observer.observe(panel, { box: 'border-box' });
+    return () => observer.disconnect();
   }, []);
 
-  const primaryClock = clocks[0];
-  const primaryLocation = primaryClock
-    ? findWorldLocation(locationOptions, primaryClock.timezone, primaryClock.name)
-    : undefined;
-  const primaryTime = new Intl.DateTimeFormat(locale, {
-    ...(primaryClock ? { timeZone: primaryClock.timezone } : {}),
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle,
-  }).format(currentTime);
-  const primaryDate = new Intl.DateTimeFormat(locale, {
-    ...(primaryClock ? { timeZone: primaryClock.timezone } : {}),
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  }).format(currentTime);
-  const primaryLabel = primaryLocation?.city || primaryClock?.name || t('compact.localTime');
+  useEffect(() => {
+    const refresh = () => { if (!windowHidden()) void window.desktop.alarms.getNext().then(setNextAlarm); };
+    refresh();
+    const stopStore = window.desktop.store.onChanged(key => { if (key === 'alarms') refresh(); });
+    const stopTrigger = window.desktop.alarms.onTriggered(refresh);
+    const stopVisibility = watchVisibility(refresh);
+    return () => { stopStore(); stopTrigger(); stopVisibility(); };
+  }, []);
+
+  const isTimed = state.status === 'running' || state.status === 'paused';
+  const openWorld = () => void window.desktop.window.openFull('world');
+  const openTimer = () => void window.desktop.window.openFull('countdown');
+  const openAlarm = () => void window.desktop.window.openFull('alarm');
 
   return (
-    <div className="compact-dock-view">
-      <div className="compact-toolbar">
-        <div
-          className="compact-drag-handle"
-          title={t('compact.dragToMove')}
-          onPointerDown={onDragPointerDown}
-          onPointerMove={onDragPointerMove}
-          onPointerUp={onDragPointerUp}
-          onPointerCancel={onDragPointerCancel}
-        >
-          <div className="compact-grip" aria-hidden="true" />
+    <div className="compact-dock-view" ref={panelRef}>
+      <header className="compact-toolbar">
+        <span className="compact-place" title={city}><MapPin size={14} aria-hidden="true" /><strong>{city || t('compact.localTime')}</strong></span>
+        <div className="compact-toolbar-actions">
+          <button type="button" onClick={onPin} aria-pressed={pinned} aria-label={t('compact.pin')}
+            title={t(pinned ? 'compact.unpin' : 'compact.pin')}><Pin size={15} fill={pinned ? 'currentColor' : 'none'} /></button>
+          <button type="button" onClick={() => void window.desktop.window.openFull()}
+            aria-label={t('compact.openMain')} title={t('compact.openMain')}><ArrowUpRight size={18} /></button>
+          <button type="button" data-dock-focus className="dock-collapse" onClick={() => void window.desktop.dock.collapse()}
+            aria-label={t('compact.collapse')} title={t('compact.collapse')}><ChevronsDownUp size={15} />{t('compact.collapseShort')}</button>
+          <button type="button" onClick={onMenu} aria-haspopup="menu" aria-label={t('app.menu')} title={t('app.menu')}><Ellipsis size={18} /></button>
         </div>
-        <div className="compact-toolbar-actions no-drag">
-          <button type="button" onClick={() => onPinnedChange(!pinned)} aria-label={pinned ? t('compact.unpin') : t('compact.pin')} title={pinned ? t('compact.unpin') : t('compact.pin')}>
-            {pinned ? <PinOff size={15} /> : <Pin size={15} />}
-          </button>
-          <button type="button" onClick={onOpenSettings} aria-label={t('nav.settings')} title={t('nav.settings')}>
-            <Settings size={15} />
-          </button>
-          <button type="button" onClick={() => onOpenTab('world')} aria-label={t('compact.openFull')} title={t('compact.openFull')}>
-            <Maximize2 size={15} />
-          </button>
-        </div>
-      </div>
+      </header>
 
-      <button type="button" className="compact-local-card" onClick={() => onOpenTab('world')}>
-        <span className="compact-eyebrow">{primaryLabel}</span>
-        <span className="compact-local-orbit">
-          <strong className="compact-local-time time-display">{primaryTime}</strong>
+      <button type="button" data-draggable className="compact-local-card" onClick={openWorld} title={t('nav.world')}>
+        <span className="compact-time-group">
+          <strong className="compact-local-time time-display">{readings.primary.time}</strong>
+          {readings.primary.dayPeriod && <small>{readings.primary.dayPeriod}</small>}
         </span>
-        <span className="compact-local-date">{primaryDate}</span>
-        {primaryClock?.note && <span className="compact-primary-note" title={primaryClock.note}>{primaryClock.note}</span>}
+        <span className="compact-calendar"><b>{readings.date}</b><span>{readings.weekday}</span></span>
       </button>
+      {primaryClock?.note && <div className="compact-primary-note" title={primaryClock.note}>{primaryClock.note}</div>}
 
-      <section className="compact-section" aria-label={t('compact.worldClocks')}>
-        <div className="compact-section-heading">
-          <span><Globe2 size={15} /> {t('compact.worldClocks')}</span>
-          <button type="button" onClick={() => onOpenTab('world')} aria-label={t('compact.openFull')}>
-            <ChevronRight size={16} />
-          </button>
-        </div>
-        <div className="compact-clock-list">
-          {clocks.length <= 1 ? (
-            <button type="button" className="compact-empty-action" onClick={() => onOpenTab('world')}>
-              {clocks.length === 0 ? t('compact.noClocks') : t('compact.addMoreClocks')}
+      <div className={isTimed || nextAlarm ? 'compact-agenda has-task' : 'compact-agenda'}>
+        {isTimed ? (
+          <div className="compact-active-task">
+            <button type="button" className="compact-task-detail" onClick={openTimer}>
+              <Timer size={16} /><span>{t(state.status === 'paused' ? 'countdown.paused' : 'compact.timer')}</span>
+              <strong className="time-display">{formatRemaining(remainingMs)}</strong>
             </button>
-          ) : clocks.slice(1, 4).map(clock => {
-            const location = findWorldLocation(locationOptions, clock.timezone, clock.name);
-            const city = location?.city || clock.name;
-            const time = new Intl.DateTimeFormat(locale, {
-              timeZone: clock.timezone,
-              hour: '2-digit',
-              minute: '2-digit',
-              hourCycle,
-            }).format(currentTime);
-            return (
-              <button key={clock.id} type="button" className="compact-clock-row" onClick={() => onOpenTab('world')}>
-                <span className="compact-clock-copy">
-                  <strong>{city}</strong>
-                  {clock.note && <span title={clock.note}>{clock.note}</span>}
-                </span>
-                <span className="compact-clock-time time-display">{time}</span>
-              </button>
-            );
-          })}
-        </div>
-        {clocks.length > 4 && <div className="compact-more">+{clocks.length - 4} {t('compact.more')}</div>}
-      </section>
-
-      <div className="compact-quick-grid">
-        <button type="button" className="compact-quick-card" onClick={() => onOpenTab('countdown')}>
-          <Timer size={17} />
-          <span>
-            <small>{t('compact.timer')}</small>
-            <strong className="time-display">
-              {countdownRemaining > 0 ? formatDuration(countdownRemaining) : t('compact.noTimer')}
-            </strong>
-          </span>
-        </button>
-        <button type="button" className="compact-quick-card" onClick={() => onOpenTab('alarm')}>
-          <AlarmClock size={17} />
-          <span>
-            <small>{t('compact.nextAlarm')}</small>
-            <strong>
-              {nextAlarm
-                ? new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle }).format(new Date(nextAlarm.timeMs))
-                : t('compact.noAlarm')}
-            </strong>
-          </span>
-        </button>
+            <button type="button" className="compact-task-control" disabled={pending} onClick={() => void perform(state.status === 'paused' ? 'resume' : 'pause')}>
+              {t(state.status === 'paused' ? 'countdown.resume' : 'countdown.pause')}
+            </button>
+          </div>
+        ) : (
+          <button className="compact-shortcut" type="button" onClick={openTimer}>
+            <Timer size={16} /><span>{t('compact.timer')}</span><ChevronRight size={14} />
+          </button>
+        )}
+        {nextAlarm ? (
+          <button type="button" className="compact-agenda-alarm" onClick={openAlarm}>
+            <AlarmClock size={16} /><span><small>{t('compact.nextAlarm')} · {t('compact.localTime')}</small>
+              <strong>{nextAlarm.label && nextAlarm.label + ' · '}{formatNextAlarm(nextAlarm.timeMs, now, locale, hourCycle)}</strong></span>
+            <ChevronRight size={14} />
+          </button>
+        ) : (
+          <button className="compact-shortcut" type="button" onClick={openAlarm}>
+            <AlarmClock size={16} /><span>{t('nav.alarm')}</span><ChevronRight size={14} />
+          </button>
+        )}
       </div>
+      {error && <div role="alert" className="compact-error">{error}</div>}
 
-      <button type="button" className="compact-expand-button" onClick={() => onOpenTab('world')}>
-        {t('compact.openFull')}
-      </button>
+      {readings.cities.length > 0 && (
+        <section className="compact-section" aria-label={t('compact.worldClocks')}>
+          <button type="button" className="compact-section-heading" onClick={openWorld}>
+            <Globe2 size={13} /><span>{t('compact.worldClocks')}</span>
+            <b>{readings.cities.length}</b><ChevronRight size={13} />
+          </button>
+          <div className="compact-clock-list" tabIndex={readings.cities.length > 4 ? 0 : undefined}
+            role="region" aria-label={t('compact.worldClocks')}>
+            {readings.cities.map(clock => (
+              <button type="button" className="compact-clock-row" key={clock.id} onClick={openWorld}>
+                <strong className="compact-city-name" title={clock.name}>{clock.name}</strong>
+                <small className="compact-zone">{clock.offset}</small>
+                <span className="compact-clock-time time-display">{clock.time}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

@@ -85,8 +85,9 @@ export function LocationPicker({
       selectLocation(results[activeIndex]);
       return;
     }
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && isOpen) {
       event.preventDefault();
+      event.stopPropagation();
       setIsOpen(false);
     }
   };

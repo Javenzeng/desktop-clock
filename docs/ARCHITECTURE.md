@@ -1,4 +1,9 @@
-# Architecture — WhenDeck v1.3.0 stable baseline
+# WhenDeck architecture
+
+## 1.6 desktop lifecycle
+
+The main process owns the visible surface, placement and one idle timeout. Closing the main window returns to a snapped dial. A free dial stays put until dragged or explicitly returned to an edge. A temporary panel falls back to dial after 10 seconds away, then an attached dial becomes an 8 × 44 DIP handle after 30 seconds. Hover, drag, menu and press protect the surface. The handle is derived from the full dial, never saved as placement. Explicit hide cancels pending transitions until a tray action or requested reminder. Pin and automatic edge hiding are independent settings. Timers for reminders remain independent of renderer visibility.
+
 
 ## Trust and window lifecycle
 
@@ -28,19 +33,7 @@ The main process owns the fixed GitHub URLs. Renderer code does not pass arbitra
 
 ## Dock movement
 
-The Dock has two surfaces with different interaction requirements:
-
-- **Dial** — keeps renderer click-vs-drag arbitration because the same surface distinguishes click-to-expand from drag-to-move.
-- **Expanded Panel** — uses the controlled renderer pointer-drag path only on the top grip.
-
-The main process owns the movement invariant:
-
-1. `dock-drag-start` snapshots the cursor and starting Dock bounds.
-2. Each drag frame computes only new `x` / `y` values and calls `setBounds(...)` with the original width and height explicitly preserved.
-3. Before persistence, Dock dimensions are normalized from `getDockSize(workArea, dockVisualMode)`, then snapped and stored.
-4. On Windows, the frameless Dock disables `thickFrame` and rejects manual resize because Dock size changes are application-controlled.
-
-This keeps movement independent from size and prevents DPI/rounding drift from accumulating or becoming persisted state.
+Click expands the dial, explicit collapse returns to it, and a drag starts only after pointer movement. The native process owns window placement and canonical size; a plain click must never write native bounds. The selected city and dial size are settings. A new profile uses local time. Alarm times always refer to the system time zone. Both views read and control the same persistent countdown and scheduler.
 
 ## Alarm calculation
 
@@ -48,8 +41,10 @@ This keeps movement independent from size and prevents DPI/rounding drift from a
 
 ## Store
 
-Schema 4 uses explicit migrations and future-schema read-only protection. Writes use a temporary file followed by atomic rename. Failed replacement does not copy over the live store and does not mutate the in-memory cache.
+Schema 5 uses explicit migrations and future-schema read-only protection. Writes use a temporary file followed by atomic rename. Failed replacement does not copy over the live store and does not mutate the in-memory cache.
 
 ## Compact Dock updates
 
 `store-changed` carries the changed key. The compact Dock refreshes only the affected slice; alarm-trigger events refresh the canonical next-alarm value.
+
+The stored dial size (small, standard, large) controls the circular Dock window. Electron keeps its existing display-relative anchor when sizing it. The renderer reports the expanded panel’s content height. Native layout bounds it to the display work area, and the city list scrolls when needed. Selecting a dial size in Settings previews the actual footprint at the Dock position while Settings retains focus.

@@ -1,45 +1,25 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { createDockPlacement, getDockBounds, getDockDragBounds, snapDockBounds } from '../electron/services/window-layout.js';
 
-const projectRoot = path.resolve(import.meta.dirname, '..');
-const mainSource = fs.readFileSync(path.join(projectRoot, 'electron/main.js'), 'utf8');
-const dockSource = fs.readFileSync(path.join(projectRoot, 'src/components/DockWindow.tsx'), 'utf8');
-const compactSource = fs.readFileSync(path.join(projectRoot, 'src/components/CompactDockView.tsx'), 'utf8');
-const cssSource = fs.readFileSync(path.join(projectRoot, 'src/index.css'), 'utf8');
+const workArea = { x: -1600, y: -200, width: 1600, height: 1000 };
 
-describe('dock drag size stability', () => {
-  it('routes both Dial and expanded Panel movement through the controlled drag IPC', () => {
-    expect(dockSource).toContain('onPointerDown={beginPointerDrag}');
-    expect(dockSource).toContain('finishPointerDrag(event, expandNow)');
-    expect(dockSource).toContain('onDragPointerDown={beginPointerDrag}');
-    expect(dockSource).toContain('onDragPointerMove={movePointerDrag}');
-    expect(compactSource).toContain('onPointerDown={onDragPointerDown}');
-    expect(compactSource).toContain('onPointerMove={onDragPointerMove}');
-    expect(compactSource).not.toContain('compact-drag-handle drag');
-    expect(cssSource).not.toMatch(/\.compact-drag-handle\s*\{[^}]*-webkit-app-region:\s*drag;/s);
-    expect(mainSource).toContain("ipcMain.handle('dock-drag-start'");
+describe('Dock drag size and positioning', () => {
+  it('keeps the panel at its measured height after repeated fractional-DPI bounds reads', () => {
+    let bounds = { x: -800, y: 100, width: 340, height: 287 };
+    for (let i = 0; i < 20; i++) {
+      const readback = { ...bounds, width: bounds.width + 1, height: bounds.height + 2 };
+      bounds = getDockDragBounds(readback, { x: 20, y: 40 }, { x: 23, y: 42 }, workArea, 'panel', 'large', 287);
+    }
+    expect(bounds).toEqual({ x: -740, y: 140, width: 340, height: 287 });
   });
 
-  it('moves the Dock with explicit stable dimensions instead of setPosition', () => {
-    expect(mainSource).not.toContain('dockWindow.setPosition(');
-    expect(mainSource).toContain('width: dockDragState.startBounds.width');
-    expect(mainSource).toContain('height: dockDragState.startBounds.height');
-    expect(mainSource).toContain('dockWindow.setBounds({');
-  });
-
-  it('normalizes persisted Dock bounds to the canonical mode size', () => {
-    expect(mainSource).toContain('getDockSize,');
-    expect(mainSource).toContain('const expectedSize = getDockSize(display.workArea, dockVisualMode);');
-    expect(mainSource).toContain('width: expectedSize.width');
-    expect(mainSource).toContain('height: expectedSize.height');
-    expect(mainSource).toContain('const snapped = snapDockBounds(normalized, display.workArea);');
-  });
-
-  it('disables the Windows thick frame and rejects manual resize attempts', () => {
-    expect(mainSource).toContain("...(process.platform === 'win32' ? { thickFrame: false } : {}),");
-    expect(mainSource).toContain("win.on('will-resize', event => event.preventDefault());");
-    expect(mainSource).not.toContain("win.on('will-move'");
-    expect(mainSource).not.toContain('dockManualMovePending');
+  it.each([['small', 96], ['standard', 118], ['large', 152]])('preserves %s dial size and snapped edge when switching views', (size, diameter) => {
+    const origin = { x: -200, y: 85, width: 452, height: 516 };
+    const dragged = getDockDragBounds(origin, { x: 100, y: 200 }, { x: 400, y: 220 }, workArea, 'dial', size);
+    expect(dragged.width).toBe(diameter);
+    const snapped = snapDockBounds(dragged, workArea);
+    const placement = createDockPlacement(snapped, workArea, 3);
+    expect(getDockBounds(workArea, 'left', 'panel', null, placement).x).toBe(-340);
+    expect(getDockBounds(workArea, 'left', 'dial', null, placement, size)).toEqual(snapped);
   });
 });

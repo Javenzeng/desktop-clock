@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import dialSizes from '../../electron/services/dial-sizes.json';
 import { MessageSquare, MonitorSmartphone } from 'lucide-react';
 import { Page, PageBody, PageHeader } from './ui/Page';
 import { Switch } from './ui/Switch';
@@ -8,6 +9,7 @@ import { useI18n } from '../i18n';
 
 type PendingSetting = keyof Pick<
   AppSettings,
+  | 'autoHideDock'
   | 'alwaysOnTop'
   | 'notificationsEnabled'
   | 'locale'
@@ -20,12 +22,17 @@ type PendingSetting = keyof Pick<
 
 export default function SettingsView() {
   const { t, locale, changeLocale } = useI18n();
+  const [autoHideDock, setAutoHideDock] = useState(true);
   const [alwaysOnTop, setAlwaysOnTop] = useState(true);
   const [notifications, setNotifications] = useState(true);
   const [hourCycle, setHourCycle] = useState<'h12' | 'h23'>('h23');
   const [theme, setTheme] = useState<AppSettings['theme']>('system');
   const [windowOpacity, setWindowOpacity] = useState(1);
+  const [dialSize, setDialSize] = useState<AppSettings['dialSize']>('standard');
   const [dockSide, setDockSide] = useState<AppSettings['dockSide']>('right');
+  const [loginStartup, setLoginStartup] = useState<boolean | null>(null);
+  const [loginPending, setLoginPending] = useState(false);
+  const [loginError, setLoginError] = useState(false);
   const [startupMode, setStartupMode] = useState<AppSettings['startupMode']>('full');
   const [appVersion, setAppVersion] = useState('…');
   const [pendingSetting, setPendingSetting] = useState<PendingSetting>(null);
@@ -34,6 +41,7 @@ export default function SettingsView() {
   const committedOpacityRef = useRef(1);
 
   useEffect(() => {
+    void window.desktop.app.getLoginStartup().then(setLoginStartup).catch(() => setLoginError(true));
     void window.desktop.app.getVersion().then(setAppVersion);
     void window.desktop.store.get('settings').then(settings => {
       if (!settings) return;
@@ -43,9 +51,23 @@ export default function SettingsView() {
       setTheme(settings.theme);
       setWindowOpacity(settings.windowOpacity);
       committedOpacityRef.current = settings.windowOpacity;
+      setDialSize(settings.dialSize);
       setDockSide(settings.dockSide);
+      setAutoHideDock(settings.autoHideDock);
       setStartupMode(settings.startupMode);
     });
+    const unsubscribe = window.desktop.store.onChanged(key => {
+      if (key === 'settings') void window.desktop.store.get('settings').then(settings => {
+        if (settings) {
+          setDialSize(settings.dialSize);
+          setAutoHideDock(settings.autoHideDock);
+        }
+      });
+    });
+    return () => {
+      unsubscribe();
+      window.desktop.dock.endSizePreview();
+    };
   }, []);
 
   const updateSettings = async (pendingKey: Exclude<PendingSetting, null>, patch: Partial<AppSettings>) => {
@@ -83,16 +105,16 @@ export default function SettingsView() {
     if (!await updateSetting('notificationsEnabled', checked)) setNotifications(previous);
   };
 
-  const handleLangToggle = async (checked: boolean) => {
+  const handleLanguage = async (nextLocale: AppSettings['locale']) => {
+    if (locale === nextLocale) return;
     const previous = locale;
-    const nextLocale = checked ? 'en-US' : 'zh-CN';
     changeLocale(nextLocale);
     if (!await updateSetting('locale', nextLocale)) changeLocale(previous);
   };
 
-  const handleHourCycleToggle = async (checked: boolean) => {
+  const handleHourCycle = async (nextCycle: AppSettings['hourCycle']) => {
+    if (hourCycle === nextCycle) return;
     const previous = hourCycle;
-    const nextCycle = checked ? 'h12' : 'h23';
     setHourCycle(nextCycle);
     if (!await updateSetting('hourCycle', nextCycle)) setHourCycle(previous);
   };
@@ -104,11 +126,31 @@ export default function SettingsView() {
     if (!await updateSetting('theme', nextTheme)) setTheme(previous);
   };
 
+  const handleDialSize = async (size: AppSettings['dialSize']) => {
+    const result = await window.desktop.dock.chooseSize(size);
+    setErrorMsg(result.ok ? '' : t('settings.updateFailed'));
+    if (result.ok) setDialSize(size);
+  };
+
   const handleDockSide = async (side: AppSettings['dockSide']) => {
     if (side === dockSide) return;
     const previous = dockSide;
     setDockSide(side);
     if (!await updateSettings('dockSide', { dockSide: side, dockPlacement: null })) setDockSide(previous);
+  };
+
+  const changeLoginStartup = async (enabled: boolean) => {
+    setLoginPending(true);
+    setLoginError(false);
+    try {
+      const actual = await window.desktop.app.setLoginStartup(enabled);
+      if (actual !== null) setLoginStartup(actual);
+      if (actual !== enabled) setLoginError(true);
+    } catch {
+      setLoginError(true);
+    } finally {
+      setLoginPending(false);
+    }
   };
 
   const handleStartupMode = async (mode: AppSettings['startupMode']) => {
@@ -164,7 +206,7 @@ export default function SettingsView() {
                   <span className="font-medium text-base">{t('settings.alwaysOnTop')}</span>
                   <span className="text-sm text-muted">{t('settings.alwaysOnTopDesc')}</span>
                 </div>
-                <Switch checked={alwaysOnTop} onCheckedChange={checked => void handleTopToggle(checked)} disabled={disabled} />
+                <Switch aria-label={t('settings.alwaysOnTop')} checked={alwaysOnTop} onCheckedChange={checked => void handleTopToggle(checked)} disabled={disabled} />
               </div>
 
               <div className="setting-row">
@@ -172,30 +214,26 @@ export default function SettingsView() {
                   <span className="font-medium text-base">{t('settings.notifications')}</span>
                   <span className="text-sm text-muted">{t('settings.notificationsDesc')}</span>
                 </div>
-                <Switch checked={notifications} onCheckedChange={checked => void handleNotifToggle(checked)} disabled={disabled} />
+                <Switch aria-label={t('settings.notifications')} checked={notifications} onCheckedChange={checked => void handleNotifToggle(checked)} disabled={disabled} />
               </div>
 
               <div className="setting-row">
                 <div className="setting-copy">
                   <span className="font-medium text-base">{t('settings.hourCycle')}</span>
-                  <span className="text-sm text-muted">{t('settings.hourCycleDesc')}</span>
                 </div>
-                <div className="setting-switch-labels">
-                  <span className={`text-sm ${hourCycle === 'h23' ? 'font-bold' : 'text-muted'}`}>24h</span>
-                  <Switch checked={hourCycle === 'h12'} onCheckedChange={checked => void handleHourCycleToggle(checked)} disabled={disabled} />
-                  <span className={`text-sm ${hourCycle === 'h12' ? 'font-bold' : 'text-muted'}`}>12h</span>
+                <div className="segmented-control settings-inline-choice" role="group" aria-label={t('settings.hourCycle')}>
+                  <button type="button" aria-pressed={hourCycle === 'h23'} className={hourCycle === 'h23' ? 'active' : ''} onClick={() => void handleHourCycle('h23')} disabled={disabled}>{t('settings.hours24')}</button>
+                  <button type="button" aria-pressed={hourCycle === 'h12'} className={hourCycle === 'h12' ? 'active' : ''} onClick={() => void handleHourCycle('h12')} disabled={disabled}>{t('settings.hours12')}</button>
                 </div>
               </div>
 
               <div className="setting-row">
                 <div className="setting-copy">
                   <span className="font-medium text-base">{t('settings.language')}</span>
-                  <span className="text-sm text-muted">{t('settings.languageDesc')}</span>
                 </div>
-                <div className="setting-switch-labels">
-                  <span className={`text-sm ${locale === 'zh-CN' ? 'font-bold' : 'text-muted'}`}>中文</span>
-                  <Switch checked={locale === 'en-US'} onCheckedChange={checked => void handleLangToggle(checked)} disabled={disabled} />
-                  <span className={`text-sm ${locale === 'en-US' ? 'font-bold' : 'text-muted'}`}>EN</span>
+                <div className="segmented-control settings-inline-choice" role="group" aria-label={t('settings.language')}>
+                  <button type="button" aria-pressed={locale === 'zh-CN'} className={locale === 'zh-CN' ? 'active' : ''} onClick={() => void handleLanguage('zh-CN')} disabled={disabled}>中文</button>
+                  <button type="button" aria-pressed={locale === 'en-US'} className={locale === 'en-US' ? 'active' : ''} onClick={() => void handleLanguage('en-US')} disabled={disabled}>English</button>
                 </div>
               </div>
             </div>
@@ -210,9 +248,9 @@ export default function SettingsView() {
                   <span className="text-sm text-muted">{t('settings.themeDesc')}</span>
                 </div>
                 <div className="segmented-control segmented-control-three" role="group" aria-label={t('settings.theme')}>
-                  <button type="button" className={theme === 'system' ? 'active' : ''} onClick={() => void handleTheme('system')} disabled={disabled}>{t('settings.themeSystem')}</button>
-                  <button type="button" className={theme === 'light' ? 'active' : ''} onClick={() => void handleTheme('light')} disabled={disabled}>{t('settings.themeLight')}</button>
-                  <button type="button" className={theme === 'dark' ? 'active' : ''} onClick={() => void handleTheme('dark')} disabled={disabled}>{t('settings.themeDark')}</button>
+                  <button type="button" aria-pressed={theme === 'system'} className={theme === 'system' ? 'active' : ''} onClick={() => void handleTheme('system')} disabled={disabled}>{t('settings.themeSystem')}</button>
+                  <button type="button" aria-pressed={theme === 'light'} className={theme === 'light' ? 'active' : ''} onClick={() => void handleTheme('light')} disabled={disabled}>{t('settings.themeLight')}</button>
+                  <button type="button" aria-pressed={theme === 'dark'} className={theme === 'dark' ? 'active' : ''} onClick={() => void handleTheme('dark')} disabled={disabled}>{t('settings.themeDark')}</button>
                 </div>
               </div>
 
@@ -246,15 +284,48 @@ export default function SettingsView() {
             <h2 className="settings-section-title">{t('settings.dock')}</h2>
             <div className="settings-card">
               <div className="setting-row setting-row-stack">
+                <div className="setting-copy">
+                  <span className="font-medium text-base">{t('settings.dialSize')}</span>
+                  <span className="text-sm text-muted">{t('settings.sizePreviewHint')}</span>
+                </div>
+                <div className="segmented-control segmented-control-three" role="group" aria-label={t('settings.dialSize')}>
+                  {(['small', 'standard', 'large'] as const).map(size => (
+                    <button key={size} type="button" aria-pressed={size === dialSize} className={size === dialSize ? 'active' : ''}
+                      onClick={() => void handleDialSize(size)} disabled={disabled}>{t(`settings.${size}`)} <small>{dialSizes[size]}</small></button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="setting-row setting-row-stack">
                 <div className="setting-copy setting-copy-wide">
                   <span className="font-medium text-base">{t('settings.dockSide')}</span>
                   <span className="text-sm text-muted">{t('settings.dockSideDesc')}</span>
                 </div>
                 <div className="segmented-control" role="group" aria-label={t('settings.dockSide')}>
-                  <button type="button" className={dockSide === 'left' ? 'active' : ''} onClick={() => void handleDockSide('left')} disabled={disabled}>{t('settings.left')}</button>
-                  <button type="button" className={dockSide === 'right' ? 'active' : ''} onClick={() => void handleDockSide('right')} disabled={disabled}>{t('settings.right')}</button>
+                  <button type="button" aria-pressed={dockSide === 'left'} className={dockSide === 'left' ? 'active' : ''} onClick={() => void handleDockSide('left')} disabled={disabled}>{t('settings.left')}</button>
+                  <button type="button" aria-pressed={dockSide === 'right'} className={dockSide === 'right' ? 'active' : ''} onClick={() => void handleDockSide('right')} disabled={disabled}>{t('settings.right')}</button>
                 </div>
               </div>
+
+              <div className="setting-row">
+                <div className="setting-copy">
+                  <span className="font-medium text-base">{t('settings.autoHideDock')}</span>
+                  <span className="text-sm text-muted">{t('settings.autoHideDockDesc')}</span>
+                </div>
+                <Switch aria-label={t('settings.autoHideDock')} checked={autoHideDock} disabled={disabled}
+                  onCheckedChange={checked => void updateSetting('autoHideDock', checked)} />
+              </div>
+
+              {loginStartup !== null && (
+                <div className="setting-row">
+                  <div className="setting-copy">
+                    <span className="font-medium text-base">{t('settings.loginStartup')}</span>
+                    {loginError && <span className="text-sm text-danger" role="alert">{t('settings.updateFailed')}</span>}
+                  </div>
+                  <Switch checked={loginStartup} disabled={loginPending}
+                    aria-label={t('settings.loginStartup')} onCheckedChange={value => void changeLoginStartup(value)} />
+                </div>
+              )}
 
               <div className="setting-row setting-row-stack">
                 <div className="setting-copy setting-copy-wide">
@@ -262,9 +333,9 @@ export default function SettingsView() {
                   <span className="text-sm text-muted">{t('settings.startupModeDesc')}</span>
                 </div>
                 <div className="segmented-control segmented-control-three" role="group" aria-label={t('settings.startupMode')}>
-                  <button type="button" className={startupMode === 'full' ? 'active' : ''} onClick={() => void handleStartupMode('full')} disabled={disabled}>{t('settings.startFull')}</button>
-                  <button type="button" className={startupMode === 'last' ? 'active' : ''} onClick={() => void handleStartupMode('last')} disabled={disabled}>{t('settings.startLast')}</button>
-                  <button type="button" className={startupMode === 'dock' ? 'active' : ''} onClick={() => void handleStartupMode('dock')} disabled={disabled}>{t('settings.startDock')}</button>
+                  <button type="button" aria-pressed={startupMode === 'full'} className={startupMode === 'full' ? 'active' : ''} onClick={() => void handleStartupMode('full')} disabled={disabled}>{t('settings.startFull')}</button>
+                  <button type="button" aria-pressed={startupMode === 'last'} className={startupMode === 'last' ? 'active' : ''} onClick={() => void handleStartupMode('last')} disabled={disabled}>{t('settings.startLast')}</button>
+                  <button type="button" aria-pressed={startupMode === 'dock'} className={startupMode === 'dock' ? 'active' : ''} onClick={() => void handleStartupMode('dock')} disabled={disabled}>{t('settings.startDock')}</button>
                 </div>
               </div>
 

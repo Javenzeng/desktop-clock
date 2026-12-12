@@ -37,19 +37,48 @@ function scheduleTimer(delay) {
   }, safeDelay);
 }
 
-export function schedule(state) {
-  const result = store.set('countdown', state);
-  if (!result.ok) return result;
+export function performCountdown(action, durationMs) {
+  const current = store.get('countdown');
+  const invalid = { ok: false, error: 'INVALID_DATA' };
+  if (!current) return { ok: false, error: 'READ_FAILED' };
 
-  cancel();
-  if (state.status !== 'running' || !Number.isFinite(state.endAt)) return { ok: true };
-  const delay = state.endAt - Date.now();
-  if (delay <= 0) triggerCountdownComplete();
-  else scheduleTimer(delay);
-  return { ok: true };
+  const now = Date.now();
+  const duration = current.durationMs || 25 * 60_000;
+  let next = { durationMs: duration, endAt: null, pausedRemainingMs: 0, status: 'idle' };
+  switch (action) {
+    case 'configure':
+      if (!['idle', 'completed'].includes(current.status)
+        || !Number.isSafeInteger(durationMs) || durationMs < 1000) return invalid;
+      next.durationMs = durationMs;
+      break;
+    case 'start':
+      if (!['idle', 'completed'].includes(current.status)) return invalid;
+      next = { ...next, status: 'running', endAt: now + duration };
+      break;
+    case 'pause':
+      if (current.status !== 'running') return invalid;
+      if (current.endAt <= now) return triggerCountdownComplete();
+      next = { ...next, status: 'paused', pausedRemainingMs: current.endAt - now };
+      break;
+    case 'resume':
+      if (current.status !== 'paused') return invalid;
+      next = { ...next, status: 'running', endAt: now + current.pausedRemainingMs };
+      break;
+    case 'reset':
+      break;
+    default:
+      return invalid;
+  }
+
+  const result = store.set('countdown', next);
+  if (result.ok) {
+    if (next.endAt !== null) scheduleTimer(next.endAt - Date.now());
+    else cancel();
+  }
+  return result;
 }
 
-export function cancel() {
+function cancel() {
   if (currentTimeout) clearTimeout(currentTimeout);
   currentTimeout = null;
 }
@@ -57,9 +86,9 @@ export function cancel() {
 function triggerCountdownComplete() {
   cancel();
   const state = store.get('countdown');
-  if (state?.status !== 'running') return;
+  if (state?.status !== 'running') return { ok: false, error: 'INVALID_DATA' };
   const result = store.set('countdown', { ...state, endAt: null, pausedRemainingMs: 0, status: 'completed' });
-  if (!result.ok) return;
+  if (!result.ok) return result;
 
   handlers.onTriggered();
 
@@ -74,4 +103,5 @@ function triggerCountdownComplete() {
     notification.on('click', () => handlers.onNotificationClick('countdown'));
     notification.show();
   }
+  return result;
 }

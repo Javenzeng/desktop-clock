@@ -5,7 +5,7 @@ export interface StoreResult {
 
 export type AppTab = 'world' | 'countdown' | 'alarm' | 'settings';
 export type WindowKind = 'main' | 'dock';
-export type DockVisualMode = 'dial' | 'panel';
+export type DockVisualMode = 'dial' | 'panel' | 'edge';
 
 export interface DockPlacement {
   displayId: string;
@@ -21,6 +21,11 @@ export interface AppSettings {
   notificationsEnabled: boolean;
   sidebarCollapsed: boolean;
   windowOpacity: number;
+  dialClockId: string | null;
+  autoHideDock: boolean;
+  panelPinned: boolean;
+  trayHintShown: boolean;
+  dialSize: 'small' | 'standard' | 'large';
   dockSide: 'left' | 'right';
   dockPlacement: DockPlacement | null;
   startupMode: 'full' | 'last' | 'dock';
@@ -28,6 +33,7 @@ export interface AppSettings {
 }
 
 export interface NextAlarmData {
+  label: string;
   id: string;
   timeMs: number;
 }
@@ -53,6 +59,8 @@ export interface WorldClockReorderIntent {
   beforeId: string | null;
 }
 
+export type CountdownAction = 'configure' | 'start' | 'pause' | 'resume' | 'reset';
+
 export interface CountdownData {
   durationMs: number;
   endAt: number | null;
@@ -71,12 +79,14 @@ export type StoreKey = keyof StoreDataMap;
 
 export interface DockState {
   mode: DockVisualMode;
-  pinned: boolean;
+  edge?: 'left' | 'right' | 'top' | 'bottom';
   side: AppSettings['dockSide'];
 }
 
 export interface ElectronDesktop {
   app: {
+    getLoginStartup: () => Promise<boolean | null>;
+    setLoginStartup: (enabled: boolean) => Promise<boolean | null>;
     getVersion: () => Promise<string>;
     getWindowKind: () => Promise<WindowKind>;
     onOpenTab: (callback: (tab: AppTab) => void) => () => void;
@@ -87,6 +97,7 @@ export interface ElectronDesktop {
     showAppMenu: () => Promise<StoreResult>;
   };
   window: {
+    onVisible: (callback: (visible: boolean) => void) => () => void;
     minimize: () => void;
     toggleMaximize: () => void;
     isMaximized: () => Promise<boolean>;
@@ -101,11 +112,18 @@ export interface ElectronDesktop {
     openSettings: () => Promise<StoreResult>;
   };
   dock: {
+    onFold: (callback: (folding: boolean) => void) => () => void;
+    activity: (kind: 'enter' | 'leave' | 'keyboard' | 'press' | 'release') => void;
+    reveal: () => void;
+    setPinned: (value: boolean) => Promise<StoreResult>;
+    chooseSize: (size: AppSettings['dialSize']) => Promise<StoreResult>;
+    endSizePreview: () => void;
     getState: () => Promise<DockState>;
+    setPanelHeight: (height: number) => void;
     expand: () => Promise<StoreResult>;
     collapse: () => Promise<StoreResult>;
-    setPinned: (pinned: boolean) => Promise<StoreResult>;
-    beginDrag: () => Promise<StoreResult>;
+    beginDrag: (offsetX: number, offsetY: number) => Promise<StoreResult>;
+    onSaveError: (callback: () => void) => () => void;
     moveDrag: () => void;
     endDrag: () => Promise<StoreResult>;
     cancelDrag: () => Promise<StoreResult>;
@@ -125,8 +143,7 @@ export interface ElectronDesktop {
     onTriggered: (callback: (alarm: AlarmData) => void) => () => void;
   };
   countdown: {
-    schedule: (state: CountdownData) => Promise<StoreResult>;
-    cancel: () => Promise<StoreResult>;
+    perform: (action: CountdownAction, durationMs?: number) => Promise<StoreResult>;
     onTriggered: (callback: () => void) => () => void;
   };
 }

@@ -13,6 +13,11 @@ const validSettings = (overrides = {}) => ({
   notificationsEnabled: true,
   sidebarCollapsed: false,
   windowOpacity: 1,
+  dialSize: 'standard',
+  dialClockId: null,
+  trayHintShown: false,
+  autoHideDock: true,
+  panelPinned: false,
   dockSide: 'right',
   dockPlacement: null,
   startupMode: 'full',
@@ -36,17 +41,17 @@ describe('Store Service', () => {
     vi.restoreAllMocks();
   });
 
-  it('initializes with schema 4 defaults if no file exists', async () => {
+  it('initializes with schema 5 defaults if no file exists', async () => {
     mockSuccessfulFileSystem();
     const { readData } = await import('../electron/services/store.js');
     const data = readData();
-    expect(data.schemaVersion).toBe(4);
+    expect(data.schemaVersion).toBe(5);
     expect(data.settings.theme).toBe('system');
     expect(data.settings).not.toHaveProperty('launchAtLogin');
     expect(data.settings).not.toHaveProperty('defaultAlarmSound');
   });
 
-  it('migrates schema 1 through schema 4 and removes obsolete fields', async () => {
+  it('migrates schema 1 through schema 5 and removes obsolete fields', async () => {
     mockSuccessfulFileSystem({
       exists: true,
       content: JSON.stringify({
@@ -61,11 +66,23 @@ describe('Store Service', () => {
     });
     const { readData } = await import('../electron/services/store.js');
     const data = readData();
-    expect(data.schemaVersion).toBe(4);
+    expect(data.schemaVersion).toBe(5);
     expect(data.settings.locale).toBe('en-US');
     expect(data.settings).not.toHaveProperty('edgeDockEnabled');
     expect(data.settings).not.toHaveProperty('launchAtLogin');
     expect(data.settings).not.toHaveProperty('defaultAlarmSound');
+  });
+
+  it('preserves the legacy dial city across upgrade and reordering', async () => {
+    const london = { id: 'l', name: 'London', timezone: 'Europe/London' };
+    const tokyo = { id: 't', name: 'Tokyo', timezone: 'Asia/Tokyo' };
+    mockSuccessfulFileSystem({ exists: true, content: JSON.stringify({ schemaVersion: 4, worldClocks: [london, tokyo] }) });
+    const store = await import('../electron/services/store.js');
+    expect(store.get('settings').dialClockId).toBe('l');
+    expect(store.reorderWorldClocks('t', 'l').ok).toBe(true);
+    expect(store.get('settings').dialClockId).toBe('l');
+    expect(store.patch('settings', { dialClockId: null }).ok).toBe(true);
+    expect(store.get('settings').dialClockId).toBeNull();
   });
 
   it('repairs one invalid persisted setting without resetting unrelated valid settings', async () => {

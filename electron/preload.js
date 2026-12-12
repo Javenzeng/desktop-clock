@@ -10,6 +10,8 @@ function subscribe(channel, mapper = value => value) {
 
 contextBridge.exposeInMainWorld('desktop', {
   app: {
+    getLoginStartup: () => ipcRenderer.invoke('app-get-login-startup'),
+    setLoginStartup: enabled => ipcRenderer.invoke('app-set-login-startup', enabled),
     getVersion: () => ipcRenderer.invoke('app-get-version'),
     getWindowKind: () => ipcRenderer.invoke('app-get-window-kind'),
     onOpenTab: subscribe('app-open-tab'),
@@ -20,6 +22,7 @@ contextBridge.exposeInMainWorld('desktop', {
     showAppMenu: () => ipcRenderer.invoke('menu-show-app'),
   },
   window: {
+    onVisible: subscribe('window-visible', Boolean),
     minimize: () => ipcRenderer.send('window-minimize'),
     toggleMaximize: () => ipcRenderer.send('window-toggle-maximize'),
     isMaximized: () => ipcRenderer.invoke('window-is-maximized'),
@@ -34,11 +37,18 @@ contextBridge.exposeInMainWorld('desktop', {
     openSettings: () => ipcRenderer.invoke('window-open-settings'),
   },
   dock: {
+    onFold: subscribe('dock-fold', Boolean),
+    activity: kind => ipcRenderer.send('dock-activity', kind),
+    reveal: () => ipcRenderer.send('dock-reveal'),
+    setPinned: value => ipcRenderer.invoke('dock-pin', value),
+    chooseSize: size => ipcRenderer.invoke('dock-choose-size', size),
+    endSizePreview: () => ipcRenderer.send('dock-end-size-preview'),
     getState: () => ipcRenderer.invoke('dock-get-state'),
+    setPanelHeight: height => ipcRenderer.send('dock-panel-height', height),
     expand: () => ipcRenderer.invoke('dock-expand'),
     collapse: () => ipcRenderer.invoke('dock-collapse'),
-    setPinned: pinned => ipcRenderer.invoke('dock-set-pinned', Boolean(pinned)),
-    beginDrag: () => ipcRenderer.invoke('dock-drag-start'),
+    beginDrag: (offsetX, offsetY) => ipcRenderer.invoke('dock-drag-start', offsetX, offsetY),
+    onSaveError: subscribe('dock-save-error', () => undefined),
     moveDrag: () => ipcRenderer.send('dock-drag-move'),
     endDrag: () => ipcRenderer.invoke('dock-drag-end'),
     cancelDrag: () => ipcRenderer.invoke('dock-drag-cancel'),
@@ -58,8 +68,7 @@ contextBridge.exposeInMainWorld('desktop', {
     onTriggered: subscribe('alarm-triggered'),
   },
   countdown: {
-    schedule: state => ipcRenderer.invoke('countdown-schedule', state),
-    cancel: () => ipcRenderer.invoke('countdown-cancel'),
+    perform: (action, durationMs) => ipcRenderer.invoke('countdown-perform', action, durationMs),
     onTriggered: subscribe('countdown-triggered', () => undefined),
   },
 });

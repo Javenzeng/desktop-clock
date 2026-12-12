@@ -3,7 +3,7 @@ import path from 'path';
 import { app } from 'electron';
 
 const storePath = path.join(app.getPath('userData'), 'times-data.json');
-const CURRENT_SCHEMA_VERSION = 4;
+const CURRENT_SCHEMA_VERSION = 5;
 const MAX_TEXT_LENGTH = 100;
 const MAX_ITEMS = 500;
 const MAX_COUNTDOWN_MS = 365 * 24 * 60 * 60 * 1000;
@@ -19,6 +19,11 @@ export const DEFAULT_DATA = Object.freeze({
     notificationsEnabled: true,
     sidebarCollapsed: false,
     windowOpacity: 1,
+    dialSize: 'standard',
+    dialClockId: null,
+    trayHintShown: false,
+    autoHideDock: true,
+    panelPinned: false,
     dockSide: 'right',
     dockPlacement: null,
     startupMode: 'full',
@@ -72,6 +77,11 @@ const SETTING_VALIDATORS = Object.freeze({
   notificationsEnabled: value => typeof value === 'boolean',
   sidebarCollapsed: value => typeof value === 'boolean',
   windowOpacity: value => Number.isFinite(value) && value >= 0.6 && value <= 1,
+  dialClockId: value => value === null || (typeof value === 'string' && value.length > 0),
+  autoHideDock: value => typeof value === 'boolean',
+  panelPinned: value => typeof value === 'boolean',
+  trayHintShown: value => typeof value === 'boolean',
+  dialSize: value => ['small', 'standard', 'large'].includes(value),
   dockSide: value => ['left', 'right'].includes(value),
   dockPlacement: isValidDockPlacement,
   startupMode: value => ['full', 'last', 'dock'].includes(value),
@@ -150,6 +160,10 @@ function migrateLegacyData(value) {
         delete current.settings.defaultAlarmSound;
       }
       current.schemaVersion = 4;
+    } else if (version === 4) {
+      const previousDial = Array.isArray(current.worldClocks) ? current.worldClocks.find(validateWorldClock) : null;
+      current.settings = { ...current.settings, dialClockId: previousDial?.id ?? null };
+      current.schemaVersion = 5;
     }
     version = current.schemaVersion;
   }
@@ -246,7 +260,7 @@ export function readData() {
 }
 
 export function get(key) {
-  return clone(readData()[key]);
+  return clone((cachedData || readData())[key]);
 }
 
 function validate(key, value) {
